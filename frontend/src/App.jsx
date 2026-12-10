@@ -16,7 +16,7 @@ import {
   KeyRound
 } from 'lucide-react';
 
-const API = '/api';
+const API = import.meta.env.VITE_API_URL || (window.location.hostname === "localhost" ? "http://localhost:5050/api" : "https://campus-gear-court-checkout.onrender.com/api");
 
 function formatCountdown(targetIso, nowMs) {
   if (!targetIso) return null;
