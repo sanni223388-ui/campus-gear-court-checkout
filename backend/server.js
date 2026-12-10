@@ -6,7 +6,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-mongoose.connect('process.env.MONGO_URI || "process.env.MONGO_URI || "mongodb://127.0.0.1:27017/campus_athletics_escrow""')
+mongoose.connect((process.env.MONGO_URI || process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/campus_athletics_escrow").trim().replace(/^["']|["']$/g, ""))
   .then(() => console.log('MongoDB Connected: campus_athletics_escrow'))
   .catch(err => console.error('MongoDB Error:', err));
 
