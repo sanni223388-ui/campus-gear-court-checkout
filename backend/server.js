@@ -722,17 +722,30 @@ app.post('/api/seed', async (req, res) => {
     { usn: '1AT24CS091', name: 'Vikram Gowda', department: 'CIVIL', semester: '5th Sem', trustScore: 85 }
   ]);
 
-  await Resource.insertMany([
-    { code: 'CRK-01', name: 'Cricket Kit A (Bat, Pads, Leather Ball)', category: 'Sports Gear', requiredPlayers: 1 },
-    { code: 'CRK-02', name: 'Cricket Kit B (Tennis Ball + Stumps)', category: 'Sports Gear', requiredPlayers: 1 },
-    { code: 'FB-01',  name: 'FIFA Match Football #1', category: 'Sports Gear', requiredPlayers: 1 },
-    { code: 'BDM-01', name: 'Yonex Badminton Pair + Feather Shuttle', category: 'Sports Gear', requiredPlayers: 1 },
-    { code: 'GYM-01', name: 'Adjustable Flat/Incline Bench + Dumbbells', category: 'Gym Station', requiredPlayers: 1 },
-    { code: 'GYM-02', name: 'Olympic Squat Rack + Barbell', category: 'Gym Station', requiredPlayers: 1 },
-    { code: 'GYM-03', name: 'Dual Cable Crossover Station', category: 'Gym Station', requiredPlayers: 1 },
-    { code: 'CRT-01', name: 'Cricket Practice Net #1 (Turf)', category: 'Playground Court', requiredPlayers: 4 },
-    { code: 'CRT-02', name: 'Main Basketball Full Court', category: 'Playground Court', requiredPlayers: 4 },
-    { code: 'CRT-03', name: 'Volleyball Court A', category: 'Playground Court', requiredPlayers: 4 }
+    await Resource.insertMany([
+    { code: 'CRK-01', name: 'Cricket Kit A (English Willow Bat, Pads, Leather Ball)', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'CRK-02', name: 'Cricket Kit B (Kashmir Willow + Heavy Tennis Ball & Stumps)', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'FB-01',  name: 'FIFA Pro Match Football #1 + Bibs', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'FB-02',  name: 'Training Football #2 + Agility Cones', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'BDM-01', name: 'Yonex Astrox Badminton Pair + Feather Shuttles', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'VB-01',  name: 'Cosco Pro Volleyball + Boundary Antenna', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'BB-01',  name: 'Spalding TF-1000 Indoor/Outdoor Basketball', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'TT-01',  name: 'Stag Table Tennis Pro Racket Pair + 3-Star Balls', category: 'Sports Gear', requiredPlayers: 1 },
+
+    { code: 'GYM-01', name: 'Adjustable Flat/Incline Bench + Hex Dumbbells (2.5–30 kg)', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-02', name: 'Olympic Squat Rack + 20kg Barbell & Bumper Plates', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-03', name: 'Dual Adjustable Cable Crossover Station', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-04', name: '45-Degree Leg Press & Hack Squat Machine', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-05', name: 'Lat Pulldown & Seated Cable Row Tower', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-06', name: 'Precor Commercial Treadmill & Assault Bike Bay', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-07', name: 'Smith Machine & Weighted Dip / Pull-Up Rig', category: 'Gym Station', requiredPlayers: 1 },
+
+    { code: 'CRT-01', name: 'Cricket Practice Net #1 (Bowling Machine Turf)', category: 'Playground Court', requiredPlayers: 4 },
+    { code: 'CRT-02', name: 'Cricket Practice Net #2 (Pace & Spin AstroTurf)', category: 'Playground Court', requiredPlayers: 4 },
+    { code: 'CRT-03', name: 'Main Floodlit Basketball Full Court', category: 'Playground Court', requiredPlayers: 4 },
+    { code: 'CRT-04', name: 'Outdoor Volleyball Court A', category: 'Playground Court', requiredPlayers: 4 },
+    { code: 'CRT-05', name: 'Indoor Synthetic Badminton Court #1', category: 'Playground Court', requiredPlayers: 4 },
+    { code: 'CRT-06', name: '5-a-Side Futsal & Kabaddi Turf Arena', category: 'Playground Court', requiredPlayers: 4 }
   ]);
 
   await AuditLog.create({
@@ -741,7 +754,7 @@ app.post('/api/seed', async (req, res) => {
     details: 'Initialized Day-One Batch USNs & 10 Campus Resources'
   });
 
-  res.json({ message: 'Day-One Batch USNs & 10 Campus Resources Loaded!' });
+  res.json({ message: 'Day-One Batch USNs & 21 Campus Resources Loaded!' });
 });
 
 app.listen(process.env.PORT || 5050, () => console.log('Server running on http://localhost:5050'));

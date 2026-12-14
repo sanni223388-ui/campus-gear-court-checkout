@@ -19,7 +19,18 @@ import {
   BarChart3,
   PlusCircle,
   BellRing,
-  KeyRound
+  KeyRound,
+  LayoutDashboard,
+  Dumbbell,
+  Trophy,
+  MapPin,
+  Search,
+  Menu,
+  X,
+  Sun,
+  Moon,
+  Sparkles,
+  Layers
 } from 'lucide-react';
 
 const API =
@@ -48,10 +59,10 @@ function CountdownBadge({ targetTime, isOverdue }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold ${
         isOverdue
-          ? 'bg-red-100 text-red-700 border border-red-300 animate-pulse'
-          : 'bg-amber-100 text-amber-800 border border-amber-300'
+          ? 'bg-rose-500/15 text-rose-500 border border-rose-500/30 animate-pulse'
+          : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
       }`}
     >
       <Clock className="w-3.5 h-3.5" />
@@ -62,6 +73,11 @@ function CountdownBadge({ targetTime, isOverdue }) {
 
 export default function App() {
   const [tab, setTab] = useState('home');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+
   const [authSubMode, setAuthSubMode] = useState('login');
   const [adminSubMode, setAdminSubMode] = useState('login');
 
@@ -234,6 +250,10 @@ export default function App() {
   };
 
   const handleReserve = async resourceCode => {
+    if (!studentUser) {
+      setTab('student');
+      return notify('error', 'Please sign in or register with your USN first.');
+    }
     const res = await fetch(`${API}/student/reserve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -246,6 +266,10 @@ export default function App() {
   };
 
   const handleWaitlist = async resourceCode => {
+    if (!studentUser) {
+      setTab('student');
+      return notify('error', 'Sign in with your USN to join the waitlist.');
+    }
     const res = await fetch(`${API}/student/waitlist`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -258,6 +282,10 @@ export default function App() {
   };
 
   const handleJoinCourt = async resourceCode => {
+    if (!studentUser) {
+      setTab('student');
+      return notify('error', 'Sign in with your USN to join a squad.');
+    }
     const res = await fetch(`${API}/student/join-court`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -337,20 +365,191 @@ export default function App() {
   const courtList = publicResources.filter(r => r.category === 'Playground Court');
   const overdueCount = deskResources.filter(r => r.computedStatus === 'OVERDUE').length;
 
+  const filteredResources = publicResources.filter(r => {
+    const matchesCat = categoryFilter === 'ALL' || r.category === categoryFilter;
+    const matchesSearch =
+      r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      r.code.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCat && matchesSearch;
+  });
+
+  const surface = darkMode
+    ? 'bg-slate-900 border-slate-800 text-slate-100'
+    : 'bg-white border-slate-200/80 text-slate-900';
+
+  const inputStyle = darkMode
+    ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-400 focus:border-blue-500'
+    : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:bg-white';
+
+  const getCategoryIcon = cat => {
+    if (cat === 'Sports Gear') return <Trophy className="w-4 h-4 text-amber-500" />;
+    if (cat === 'Gym Station') return <Dumbbell className="w-4 h-4 text-indigo-500" />;
+    return <MapPin className="w-4 h-4 text-emerald-500" />;
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-900 text-white font-bold flex items-center justify-center shadow-sm">
-              CG
+    <div className={`min-h-screen flex ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-100/70 text-slate-900'}`}>
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
+        />
+      )}
+
+      {/* ==================== PERSISTENT SIDEBAR ==================== */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 bg-slate-950 text-slate-200 border-r border-slate-800/80 flex flex-col justify-between transition-transform duration-200 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        <div className="p-5 space-y-6 overflow-y-auto">
+          {/* Brand Logo */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-600 to-cyan-500 text-white font-black text-lg flex items-center justify-center shadow-lg shadow-blue-600/30">
+                CG
+              </div>
+              <div>
+                <span className="font-extrabold text-white tracking-tight block leading-none">
+                  CampusEscrow
+                </span>
+                <span className="text-[11px] text-slate-400 font-medium mt-1 block">
+                  Atria Sports & Gym OS
+                </span>
+              </div>
             </div>
+            <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-white">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Main Navigation */}
+          <div className="space-y-1">
+            <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+              Workspace Navigation
+            </p>
+            {[
+              { id: 'home', label: 'Command Dashboard', icon: LayoutDashboard },
+              { id: 'student', label: 'Student Portal & Signup', icon: GraduationCap, badge: studentUser ? studentUser.usn : null },
+              { id: 'attendant', label: 'Sports Admin Desk', icon: ShieldCheck, badge: adminUser ? 'ACTIVE' : null },
+              { id: 'analytics', label: 'Analytics & Trust Board', icon: BarChart3 }
+            ].map(item => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setTab(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
+                    active
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4" />
+                    {item.label}
+                  </span>
+                  {item.badge && (
+                    <span className="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-mono">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quick Facility Filters */}
+          <div className="space-y-1 pt-2 border-t border-slate-800/80">
+            <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+              Campus Facilities ({publicResources.length})
+            </p>
+            {[
+              { id: 'ALL', label: 'All Campus Assets', count: publicResources.length, icon: Layers },
+              { id: 'Sports Gear', label: 'Sports Gear Kits', count: gearList.length, icon: Trophy },
+              { id: 'Gym Station', label: 'Gym Workout Stations', count: gymList.length, icon: Dumbbell },
+              { id: 'Playground Court', label: 'Playground Courts', count: courtList.length, icon: MapPin }
+            ].map(cat => {
+              const Icon = cat.icon;
+              const selected = categoryFilter === cat.id && (tab === 'home' || tab === 'student');
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    setCategoryFilter(cat.id);
+                    if (tab !== 'home' && tab !== 'student') setTab('home');
+                    setSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition ${
+                    selected
+                      ? 'bg-slate-800/90 text-white border border-slate-700'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="w-3.5 h-3.5 text-blue-400" />
+                    {cat.label}
+                  </span>
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-900 text-slate-300">
+                    {cat.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bottom System Status & Theme Switch */}
+        <div className="p-4 border-t border-slate-800/80 space-y-3 bg-slate-950">
+          <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className={`w-2.5 h-2.5 rounded-full ${backendOffline ? 'bg-rose-500 animate-ping' : 'bg-emerald-400'}`} />
+              <div>
+                <p className="text-[11px] font-bold text-slate-200">
+                  {backendOffline ? 'Render Waking...' : 'Atlas Cloud Live'}
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  {demoMode ? 'Demo Speed (15s/30s)' : 'Standard (10m/45m)'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setDarkMode(!darkMode)}
+              title="Toggle Dark / Light Theme"
+              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+            >
+              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* ==================== MAIN CONTENT AREA ==================== */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Action Bar */}
+        <header
+          className={`sticky top-0 z-30 border-b backdrop-blur-md px-4 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 ${
+            darkMode ? 'bg-slate-950/85 border-slate-800' : 'bg-white/85 border-slate-200'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-xl border border-slate-300 dark:border-slate-700"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
             <div>
-              <h1 className="font-bold text-slate-900 leading-tight">
+              <h1 className="font-extrabold text-base sm:text-lg tracking-tight">
                 Campus Gear & Court Checkout Board
               </h1>
-              <p className="text-xs text-slate-500">
-                Atria Institute of Technology • Smart Escrow, OTP Handover & Trust Engine
+              <p className="text-xs text-slate-500 hidden sm:block">
+                Atria Institute of Technology • Time-Boxed Slot Escrow, OTP Verification & Fairness Engine
               </p>
             </div>
           </div>
@@ -358,824 +557,954 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={toggleDemoMode}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition shadow-xs ${
                 demoMode
                   ? 'bg-amber-500 text-white border-amber-600'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                  : darkMode
+                  ? 'bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-800'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
-              {demoMode ? 'Demo Timers (Fast)' : 'Normal Timers'}
+              {demoMode ? 'Demo Timers ON' : 'Normal Timers'}
             </button>
 
             <button
               onClick={handleSeed}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-xs transition"
             >
               <Database className="w-3.5 h-3.5" />
-              Load Day-One Data
+              Load 21 Campus Assets
             </button>
-
-            <nav className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-              {[
-                { id: 'home', label: 'Home' },
-                { id: 'student', label: 'Student Portal', icon: GraduationCap },
-                { id: 'attendant', label: 'Admin Desk', icon: ShieldCheck },
-                { id: 'analytics', label: 'Analytics', icon: BarChart3 }
-              ].map(item => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setTab(item.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                      tab === item.id
-                        ? 'bg-slate-900 text-white shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {Icon && <Icon className="w-3.5 h-3.5" />}
-                    {item.label}
-                  </button>
-                );
-              })}
-            </nav>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-        {backendOffline && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 shrink-0" />
-            Backend waking up or offline. If on Render free tier, wait ~30 seconds and refresh.
-          </div>
-        )}
-
-        {toast && (
-          <div
-            className={`p-3.5 rounded-xl border text-sm font-medium flex items-center gap-2 shadow-sm ${
-              toast.type === 'error'
-                ? 'bg-red-50 border-red-300 text-red-800'
-                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-            }`}
-          >
-            {toast.type === 'error' ? (
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-            )}
-            <span>{toast.msg}</span>
-          </div>
-        )}
-
-        {tab === 'home' && (
-          <div className="space-y-6">
-            <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-8 md:p-10 shadow-lg">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium mb-4">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                Atria Institute of Technology • Smart Campus Sports Escrow
-              </div>
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight max-w-2xl">
-                Fair, Time-Boxed Access with OTP Handover & Trust Scoring.
-              </h2>
-              <p className="text-slate-300 mt-3 max-w-2xl text-sm md:text-base leading-relaxed">
-                Register with your institutional USN or Sports Admin ID. Claim 45-minute slots, unlock 4-player court quorums, join FIFO waitlists, and build your 100-point Fairness Trust Score.
-              </p>
-
-              <div className="flex flex-wrap gap-3 mt-6">
-                <button
-                  onClick={() => {
-                    setAuthSubMode('login');
-                    setTab('student');
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-slate-900 font-bold text-sm hover:bg-slate-100"
-                >
-                  Student Login / Register <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => {
-                    setAdminSubMode('login');
-                    setTab('attendant');
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 border border-white/20 text-white font-semibold text-sm hover:bg-white/20"
-                >
-                  <ClipboardCheck className="w-4 h-4" />
-                  Sports Admin Desk & Registration
-                </button>
-              </div>
-            </section>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Sports Gear Available</p>
-                <p className="text-3xl font-extrabold mt-2">
-                  {gearList.filter(i => i.status === 'FREE').length} / {gearList.length}
-                </p>
-                <p className="text-xs text-emerald-600 font-medium mt-1">Cricket kits, footballs & rackets</p>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Gym Stations Free</p>
-                <p className="text-3xl font-extrabold mt-2">
-                  {gymList.filter(i => i.status === 'FREE').length} / {gymList.length}
-                </p>
-                <p className="text-xs text-emerald-600 font-medium mt-1">Benches, squat rack & cables</p>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Playground Courts Open</p>
-                <p className="text-3xl font-extrabold mt-2">
-                  {courtList.filter(i => i.status === 'FREE').length} / {courtList.length}
-                </p>
-                <p className="text-xs text-blue-600 font-medium mt-1">Requires 4-player squad quorum</p>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Active Overdue Flags</p>
-                <p className={`text-3xl font-extrabold mt-2 ${overdueCount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                  {overdueCount}
-                </p>
-                <p className="text-xs text-slate-500 font-medium mt-1">
-                  {overdueCount > 0 ? '-15 Trust Points penalty active' : 'All sessions within 45m limit'}
-                </p>
-              </div>
+        <main className="p-4 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+          {backendOffline && (
+            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-sm font-medium flex items-center gap-2.5">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              Render backend is waking up from sleep (~30 seconds). Please wait a moment and click Load 21 Campus Assets.
             </div>
-          </div>
-        )}
+          )}
 
-        {tab === 'student' && (
-          <div className="space-y-6">
-            {!studentUser ? (
-              <div className="max-w-2xl mx-auto bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-                  <div>
-                    <h2 className="text-xl font-bold">Student Portal Access</h2>
-                    <p className="text-xs text-slate-500">Sign in with your USN or register a new student profile</p>
+          {toast && (
+            <div
+              className={`p-4 rounded-2xl border text-sm font-semibold flex items-center gap-2.5 shadow-sm ${
+                toast.type === 'error'
+                  ? 'bg-rose-500/10 border-rose-500/30 text-rose-600'
+                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600'
+              }`}
+            >
+              {toast.type === 'error' ? (
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              )}
+              <span>{toast.msg}</span>
+            </div>
+          )}
+
+          {/* ==================== HOME / COMMAND DASHBOARD ==================== */}
+          {tab === 'home' && (
+            <div className="space-y-6">
+              {/* Hero Banner */}
+              <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-7 md:p-10 shadow-xl">
+                <div className="relative z-10 max-w-3xl space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-cyan-300">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Atria Institute of Technology • Smart Athletics & Gym Escrow
                   </div>
-                  <div className="flex bg-slate-100 p-1 rounded-xl">
-                    <button
-                      onClick={() => setAuthSubMode('login')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
-                        authSubMode === 'login' ? 'bg-slate-900 text-white' : 'text-slate-600'
-                      }`}
-                    >
-                      Student Login
-                    </button>
-                    <button
-                      onClick={() => setAuthSubMode('register')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
-                        authSubMode === 'register' ? 'bg-blue-700 text-white' : 'text-slate-600'
-                      }`}
-                    >
-                      <UserPlus className="w-3.5 h-3.5" /> Register New USN
-                    </button>
-                  </div>
-                </div>
+                  <h2 className="text-3xl md:text-4xl font-black tracking-tight leading-tight">
+                    Zero Hoarding. Instant OTP Handover. 100-Point Fairness Trust.
+                  </h2>
+                  <p className="text-slate-300 text-sm md:text-base leading-relaxed">
+                    Browse 21 live sports kits, gym workout stations, and floodlit courts. Register your USN, claim a 45-minute slot, unlock 4-player court quorums, or join automated FIFO waitlists.
+                  </p>
 
-                {authSubMode === 'login' ? (
-                  <div className="space-y-5">
-                    <form onSubmit={handleStudentLogin} className="space-y-4">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">University Seat Number (USN)</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. 1AT24CS068"
-                          value={loginUsn}
-                          onChange={e => setLoginUsn(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">
-                          Password <span className="text-slate-400 font-normal">(Leave blank for pre-seeded demo USNs)</span>
-                        </label>
-                        <input
-                          type="password"
-                          placeholder="Enter password if self-registered"
-                          value={loginPassword}
-                          onChange={e => setLoginPassword(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 inline-flex items-center justify-center gap-2"
-                      >
-                        <LogIn className="w-4 h-4" /> Sign In to Student Dashboard
-                      </button>
-                    </form>
-
-                    {students.length > 0 && (
-                      <div className="pt-4 border-t border-slate-100">
-                        <p className="text-xs font-bold uppercase text-slate-500 mb-2">Quick 1-Click Demo Logins:</p>
-                        <div className="flex flex-wrap gap-2">
-                          {students.slice(0, 6).map(s => (
-                            <button
-                              key={s.usn}
-                              onClick={() => handleStudentLogin(null, s.usn)}
-                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 text-xs font-mono"
-                            >
-                              {s.usn} ({s.name.split(' ')[0]})
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <form onSubmit={handleStudentRegister} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">USN *</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="1AT24CS099"
-                        value={regStudent.usn}
-                        onChange={e => setRegStudent({ ...regStudent, usn: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Full Name *</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Student Full Name"
-                        value={regStudent.name}
-                        onChange={e => setRegStudent({ ...regStudent, name: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Department</label>
-                      <select
-                        value={regStudent.department}
-                        onChange={e => setRegStudent({ ...regStudent, department: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
-                      >
-                        <option>CSE</option>
-                        <option>ISE</option>
-                        <option>AI&ML</option>
-                        <option>ECE</option>
-                        <option>ME</option>
-                        <option>CIVIL</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Semester</label>
-                      <select
-                        value={regStudent.semester}
-                        onChange={e => setRegStudent({ ...regStudent, semester: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
-                      >
-                        <option>1st Sem</option>
-                        <option>3rd Sem</option>
-                        <option>5th Sem</option>
-                        <option>7th Sem</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">College Email</label>
-                      <input
-                        type="email"
-                        placeholder="usn@atria.edu"
-                        value={regStudent.email}
-                        onChange={e => setRegStudent({ ...regStudent, email: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Phone Number</label>
-                      <input
-                        type="tel"
-                        placeholder="+91 98765 43210"
-                        value={regStudent.phone}
-                        onChange={e => setRegStudent({ ...regStudent, phone: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Create Password *</label>
-                      <input
-                        type="password"
-                        required
-                        placeholder="Minimum 4 characters"
-                        value={regStudent.password}
-                        onChange={e => setRegStudent({ ...regStudent, password: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="sm:col-span-2 py-2.5 rounded-xl bg-blue-700 text-white font-bold text-sm hover:bg-blue-800 inline-flex items-center justify-center gap-2"
-                    >
-                      <UserPlus className="w-4 h-4" /> Complete Student Registration (Starts with 100 Trust Points)
-                    </button>
-                  </form>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-6">
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-900 text-white font-bold flex items-center justify-center text-lg">
-                      {studentUser.name?.[0] || 'S'}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="font-bold text-lg">{studentUser.name}</h2>
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-xs font-bold">
-                          {studentUser.usn}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        {studentUser.department || 'CSE'} • {studentUser.semester || '5th Sem'} • Checkouts: {studentUser.totalCheckouts || 0}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2">
-                      <Award className="w-5 h-5 text-emerald-600" />
-                      <div>
-                        <p className="text-[10px] uppercase font-bold text-emerald-700">Fairness Trust Score</p>
-                        <p className="text-sm font-extrabold text-emerald-900">{studentUser.trustScore ?? 100} / 100</p>
-                      </div>
-                    </div>
-
+                  <div className="flex flex-wrap gap-3 pt-2">
                     <button
                       onClick={() => {
-                        setStudentUser(null);
-                        setMyStatus(null);
+                        setAuthSubMode('login');
+                        setTab('student');
                       }}
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-100 inline-flex items-center gap-1.5"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-blue-50 shadow-lg transition"
                     >
-                      <LogOut className="w-3.5 h-3.5" /> Sign Out
+                      Student Login / Register <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setAdminSubMode('login');
+                        setTab('attendant');
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs sm:text-sm hover:bg-white/20 transition"
+                    >
+                      <ClipboardCheck className="w-4 h-4" />
+                      Sports Admin Desk & Signup
                     </button>
                   </div>
                 </div>
+              </section>
 
-                {myStatus?.activeResource && (
-                  <div className="p-5 rounded-2xl bg-blue-950 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <span className="text-xs uppercase font-bold tracking-wider text-blue-300">
-                        Active Escrow Hold • {myStatus.activeResource.status}
-                      </span>
-                      <h3 className="text-xl font-bold mt-0.5">{myStatus.activeResource.name}</h3>
-                      <p className="text-xs text-slate-300 mt-1">
-                        Squad: {myStatus.activeResource.joinedCount}/{myStatus.activeResource.requiredPlayers} players
-                        {myStatus.activeResource.joinCode && (
-                          <> • Court Join Code: <strong className="text-amber-300 font-mono text-sm">{myStatus.activeResource.joinCode}</strong></>
-                        )}
-                      </p>
-                    </div>
-
-                    {myStatus.activeResource.pickupOtp && myStatus.activeResource.status === 'RESERVED' && (
-                      <div className="px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-center">
-                        <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Desk Pickup OTP</p>
-                        <p className="text-2xl font-mono font-extrabold tracking-widest text-white">
-                          {myStatus.activeResource.pickupOtp}
-                        </p>
-                      </div>
-                    )}
+              {/* 4 KPI Stat Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div className={`p-5 rounded-2xl border shadow-xs ${surface}`}>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Sports Gear Free</p>
+                    <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500"><Trophy className="w-4 h-4" /></div>
                   </div>
-                )}
+                  <p className="text-3xl font-black mt-2">
+                    {gearList.filter(i => i.status === 'FREE').length} <span className="text-base font-semibold text-slate-400">/ {gearList.length}</span>
+                  </p>
+                  <p className="text-xs text-emerald-500 font-semibold mt-1">Cricket, Football, Badminton, TT</p>
+                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {publicResources.map(r => (
-                    <div key={r.code} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+                <div className={`p-5 rounded-2xl border shadow-xs ${surface}`}>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Gym Stations Free</p>
+                    <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500"><Dumbbell className="w-4 h-4" /></div>
+                  </div>
+                  <p className="text-3xl font-black mt-2">
+                    {gymList.filter(i => i.status === 'FREE').length} <span className="text-base font-semibold text-slate-400">/ {gymList.length}</span>
+                  </p>
+                  <p className="text-xs text-emerald-500 font-semibold mt-1">Squat Racks, Benches, Cables, Cardio</p>
+                </div>
+
+                <div className={`p-5 rounded-2xl border shadow-xs ${surface}`}>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Courts & Nets Open</p>
+                    <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500"><MapPin className="w-4 h-4" /></div>
+                  </div>
+                  <p className="text-3xl font-black mt-2">
+                    {courtList.filter(i => i.status === 'FREE').length} <span className="text-base font-semibold text-slate-400">/ {courtList.length}</span>
+                  </p>
+                  <p className="text-xs text-blue-500 font-semibold mt-1">4-player squad quorum enforced</p>
+                </div>
+
+                <div className={`p-5 rounded-2xl border shadow-xs ${surface}`}>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Overdue Flags</p>
+                    <div className="p-2 rounded-xl bg-rose-500/10 text-rose-500"><AlertTriangle className="w-4 h-4" /></div>
+                  </div>
+                  <p className={`text-3xl font-black mt-2 ${overdueCount > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
+                    {overdueCount}
+                  </p>
+                  <p className="text-xs text-slate-500 font-semibold mt-1">
+                    {overdueCount > 0 ? '-15 Trust Points penalty active' : 'All active slots within 45m limit'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Search & Category Filter Bar + Live Live-Board Grid */}
+              <div className="space-y-4">
+                <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${surface}`}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {['ALL', 'Sports Gear', 'Gym Station', 'Playground Court'].map(cat => (
+                      <button
+                        key={cat}
+                        onClick={() => setCategoryFilter(cat)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                          categoryFilter === cat
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : darkMode
+                            ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {cat === 'ALL' ? `All Facilities (${publicResources.length})` : cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Search kit, rack, court..."
+                      value={searchQuery}
+                      onChange={e => setSearchQuery(e.target.value)}
+                      className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {filteredResources.map(r => (
+                    <div key={r.code} className={`p-5 rounded-2xl border shadow-xs flex flex-col justify-between space-y-4 transition hover:shadow-md ${surface}`}>
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-500/10">
+                            {getCategoryIcon(r.category)}
                             {r.code}
                           </span>
                           <span
-                            className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                            className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full ${
                               r.status === 'FREE'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-emerald-500/15 text-emerald-600'
                                 : r.status === 'MAINTENANCE'
-                                ? 'bg-purple-100 text-purple-800'
+                                ? 'bg-purple-500/15 text-purple-600'
                                 : r.status === 'OVERDUE'
-                                ? 'bg-red-100 text-red-700'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-rose-500/15 text-rose-600'
+                                : 'bg-amber-500/15 text-amber-600'
                             }`}
                           >
                             {r.status}
                           </span>
                         </div>
-                        <h4 className="font-bold text-slate-900 mt-2">{r.name}</h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {r.category} • Condition: <span className="font-semibold text-slate-700">{r.condition || 'Mint'}</span>
+                        <h3 className="font-bold text-sm sm:text-base mt-3 leading-snug">{r.name}</h3>
+                        <p className="text-xs text-slate-500 mt-1">
+                          {r.category} • Condition: <span className="font-semibold">{r.condition || 'Mint'}</span>
                         </p>
-                        {r.maintenanceNote && (
-                          <p className="text-xs text-purple-700 mt-1">Note: {r.maintenanceNote}</p>
-                        )}
                         {r.expiresOrAvailableAt && (
-                          <div className="mt-2">
+                          <div className="mt-2.5">
                             <CountdownBadge targetTime={r.expiresOrAvailableAt} isOverdue={r.status === 'OVERDUE'} />
                           </div>
                         )}
                       </div>
 
-                      <div className="pt-2 border-t border-slate-100 space-y-2">
-                        {r.status === 'FREE' && (
+                      <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800">
+                        {r.status === 'FREE' ? (
                           <button
                             onClick={() => handleReserve(r.code)}
-                            className="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+                            className="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-bold hover:opacity-90 transition"
                           >
-                            {r.requiredPlayers > 1 ? 'Start 4-Player Court Hold' : 'Reserve Slot Now'}
+                            {studentUser
+                              ? r.requiredPlayers > 1
+                                ? 'Initiate 4-Player Court Lock'
+                                : 'Reserve Slot Now'
+                              : 'Sign In to Reserve'}
+                          </button>
+                        ) : r.status === 'MAINTENANCE' ? (
+                          <p className="text-xs text-purple-500 font-semibold text-center py-1">
+                            Under Maintenance Quarantine
+                          </p>
+                        ) : (
+                          <button
+                            onClick={() => handleWaitlist(r.code)}
+                            className="w-full py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-bold hover:bg-amber-500/25 inline-flex items-center justify-center gap-1.5"
+                          >
+                            <BellRing className="w-3.5 h-3.5" />
+                            Join Waitlist ({r.waitlistCount || 0} in queue)
                           </button>
                         )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
-                        {r.status === 'PENDING_QUORUM' && (
-                          <div className="flex gap-2">
+          {/* ==================== STUDENT PORTAL (LOGIN + REGISTER + DASHBOARD) ==================== */}
+          {tab === 'student' && (
+            <div className="space-y-6">
+              {!studentUser ? (
+                <div className={`max-w-2xl mx-auto p-6 md:p-8 rounded-3xl border shadow-sm space-y-6 ${surface}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4">
+                    <div>
+                      <h2 className="text-xl font-extrabold">Student Portal Access</h2>
+                      <p className="text-xs text-slate-500">Sign in with your USN or register a new student account</p>
+                    </div>
+                    <div className="flex bg-slate-500/10 p-1 rounded-xl">
+                      <button
+                        onClick={() => setAuthSubMode('login')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                          authSubMode === 'login' ? 'bg-blue-600 text-white' : 'text-slate-500'
+                        }`}
+                      >
+                        Student Login
+                      </button>
+                      <button
+                        onClick={() => setAuthSubMode('register')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition ${
+                          authSubMode === 'register' ? 'bg-blue-600 text-white' : 'text-slate-500'
+                        }`}
+                      >
+                        <UserPlus className="w-3.5 h-3.5" /> Register New USN
+                      </button>
+                    </div>
+                  </div>
+
+                  {authSubMode === 'login' ? (
+                    <div className="space-y-5">
+                      <form onSubmit={handleStudentLogin} className="space-y-4">
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-slate-500 mb-1">University Seat Number (USN)</label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. 1AT24CS068"
+                            value={loginUsn}
+                            onChange={e => setLoginUsn(e.target.value)}
+                            className={`w-full px-3.5 py-2.5 rounded-xl border text-sm uppercase font-mono outline-none ${inputStyle}`}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                            Password <span className="font-normal text-slate-400">(Blank for pre-seeded demo USNs)</span>
+                          </label>
+                          <input
+                            type="password"
+                            placeholder="Enter password if self-registered"
+                            value={loginPassword}
+                            onChange={e => setLoginPassword(e.target.value)}
+                            className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 inline-flex items-center justify-center gap-2 shadow-sm"
+                        >
+                          <LogIn className="w-4 h-4" /> Sign In to Student Dashboard
+                        </button>
+                      </form>
+
+                      {students.length > 0 && (
+                        <div className="pt-4 border-t border-slate-200/60 dark:border-slate-800">
+                          <p className="text-xs font-bold uppercase text-slate-500 mb-2">Quick 1-Click Demo USNs:</p>
+                          <div className="flex flex-wrap gap-2">
+                            {students.slice(0, 8).map(s => (
+                              <button
+                                key={s.usn}
+                                onClick={() => handleStudentLogin(null, s.usn)}
+                                className="px-2.5 py-1.5 rounded-lg bg-slate-500/10 hover:bg-blue-600 hover:text-white text-xs font-mono transition"
+                              >
+                                {s.usn} ({s.name.split(' ')[0]})
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <form onSubmit={handleStudentRegister} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">USN *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="1AT24CS099"
+                          value={regStudent.usn}
+                          onChange={e => setRegStudent({ ...regStudent, usn: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-sm uppercase font-mono outline-none ${inputStyle}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Full Name *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Full Name"
+                          value={regStudent.name}
+                          onChange={e => setRegStudent({ ...regStudent, name: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Department</label>
+                        <select
+                          value={regStudent.department}
+                          onChange={e => setRegStudent({ ...regStudent, department: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                        >
+                          <option>CSE</option>
+                          <option>ISE</option>
+                          <option>AI&ML</option>
+                          <option>ECE</option>
+                          <option>ME</option>
+                          <option>CIVIL</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Semester</label>
+                        <select
+                          value={regStudent.semester}
+                          onChange={e => setRegStudent({ ...regStudent, semester: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                        >
+                          <option>1st Sem</option>
+                          <option>3rd Sem</option>
+                          <option>5th Sem</option>
+                          <option>7th Sem</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">College Email</label>
+                        <input
+                          type="email"
+                          placeholder="usn@atria.edu"
+                          value={regStudent.email}
+                          onChange={e => setRegStudent({ ...regStudent, email: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Phone Number</label>
+                        <input
+                          type="tel"
+                          placeholder="+91 98765 43210"
+                          value={regStudent.phone}
+                          onChange={e => setRegStudent({ ...regStudent, phone: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Create Password *</label>
+                        <input
+                          type="password"
+                          required
+                          placeholder="Minimum 4 characters"
+                          value={regStudent.password}
+                          onChange={e => setRegStudent({ ...regStudent, password: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="sm:col-span-2 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 inline-flex items-center justify-center gap-2 shadow-sm"
+                      >
+                        <UserPlus className="w-4 h-4" /> Complete Student Registration (Starts with 100 Trust Points)
+                      </button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {/* Profile Header */}
+                  <div className={`p-5 rounded-2xl border shadow-xs flex flex-wrap items-center justify-between gap-4 ${surface}`}>
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-black flex items-center justify-center text-lg">
+                        {studentUser.name?.[0] || 'S'}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h2 className="font-extrabold text-lg">{studentUser.name}</h2>
+                          <span className="px-2.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 font-mono text-xs font-bold">
+                            {studentUser.usn}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          {studentUser.department || 'CSE'} • {studentUser.semester || '5th Sem'} • Total Checkouts: {studentUser.totalCheckouts || 0}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5">
+                        <Award className="w-5 h-5 text-emerald-500" />
+                        <div>
+                          <p className="text-[10px] uppercase font-bold text-emerald-600">Fairness Trust Score</p>
+                          <p className="text-sm font-black text-emerald-600">{studentUser.trustScore ?? 100} / 100</p>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setStudentUser(null);
+                          setMyStatus(null);
+                        }}
+                        className="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-500/10 inline-flex items-center gap-1.5"
+                      >
+                        <LogOut className="w-3.5 h-3.5" /> Sign Out
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Active Hold & Desk OTP Card */}
+                  {myStatus?.activeResource && (
+                    <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 text-white shadow-lg flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <span className="text-xs uppercase font-bold tracking-wider text-cyan-300">
+                          Active Escrow Hold • {myStatus.activeResource.status}
+                        </span>
+                        <h3 className="text-xl font-black mt-0.5">{myStatus.activeResource.name}</h3>
+                        <p className="text-xs text-slate-300 mt-1">
+                          Squad: {myStatus.activeResource.joinedCount}/{myStatus.activeResource.requiredPlayers} players
+                          {myStatus.activeResource.joinCode && (
+                            <> • Court Join Code: <strong className="text-amber-300 font-mono text-sm">{myStatus.activeResource.joinCode}</strong></>
+                          )}
+                        </p>
+                      </div>
+
+                      {myStatus.activeResource.pickupOtp && myStatus.activeResource.status === 'RESERVED' && (
+                        <div className="px-5 py-3 rounded-2xl bg-white/10 border border-white/20 text-center">
+                          <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Desk Pickup OTP</p>
+                          <p className="text-2xl font-mono font-black tracking-widest text-white">
+                            {myStatus.activeResource.pickupOtp}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Filter Bar */}
+                  <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${surface}`}>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {['ALL', 'Sports Gear', 'Gym Station', 'Playground Court'].map(cat => (
+                        <button
+                          key={cat}
+                          onClick={() => setCategoryFilter(cat)}
+                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                            categoryFilter === cat
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-slate-500/10 text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          {cat === 'ALL' ? `All (${publicResources.length})` : cat}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Filter by name or code..."
+                        value={searchQuery}
+                        onChange={e => setSearchQuery(e.target.value)}
+                        className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Resource Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {filteredResources.map(r => (
+                      <div key={r.code} className={`p-5 rounded-2xl border shadow-xs flex flex-col justify-between space-y-4 ${surface}`}>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-500/10">
+                              {getCategoryIcon(r.category)}
+                              {r.code}
+                            </span>
+                            <span
+                              className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full ${
+                                r.status === 'FREE'
+                                  ? 'bg-emerald-500/15 text-emerald-600'
+                                  : r.status === 'MAINTENANCE'
+                                  ? 'bg-purple-500/15 text-purple-600'
+                                  : r.status === 'OVERDUE'
+                                  ? 'bg-rose-500/15 text-rose-600'
+                                  : 'bg-amber-500/15 text-amber-600'
+                              }`}
+                            >
+                              {r.status}
+                            </span>
+                          </div>
+                          <h4 className="font-bold text-sm sm:text-base mt-3">{r.name}</h4>
+                          <p className="text-xs text-slate-500 mt-1">
+                            {r.category} • Condition: <span className="font-semibold">{r.condition || 'Mint'}</span>
+                          </p>
+                          {r.maintenanceNote && (
+                            <p className="text-xs text-purple-500 mt-1">Note: {r.maintenanceNote}</p>
+                          )}
+                          {r.expiresOrAvailableAt && (
+                            <div className="mt-2.5">
+                              <CountdownBadge targetTime={r.expiresOrAvailableAt} isOverdue={r.status === 'OVERDUE'} />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800 space-y-2">
+                          {r.status === 'FREE' && (
+                            <button
+                              onClick={() => handleReserve(r.code)}
+                              className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition"
+                            >
+                              {r.requiredPlayers > 1 ? 'Start 4-Player Court Hold' : 'Reserve Slot Now'}
+                            </button>
+                          )}
+
+                          {r.status === 'PENDING_QUORUM' && (
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                maxLength={4}
+                                placeholder="4-digit Code"
+                                value={joinInputs[r.code] || ''}
+                                onChange={e => setJoinInputs({ ...joinInputs, [r.code]: e.target.value })}
+                                className={`w-28 px-2.5 py-2 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
+                              />
+                              <button
+                                onClick={() => handleJoinCourt(r.code)}
+                                className="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
+                              >
+                                Join Squad ({r.joinedCount}/{r.requiredPlayers})
+                              </button>
+                            </div>
+                          )}
+
+                          {(r.status === 'RESERVED' || r.status === 'CHECKED_OUT' || r.status === 'OVERDUE') && (
+                            <button
+                              onClick={() => handleWaitlist(r.code)}
+                              className="w-full py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-bold hover:bg-amber-500/25 inline-flex items-center justify-center gap-1.5"
+                            >
+                              <BellRing className="w-3.5 h-3.5" />
+                              Join FIFO Waitlist ({r.waitlistCount || 0} waiting)
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== SPORTS ADMIN DESK ==================== */}
+          {tab === 'attendant' && (
+            <div className="space-y-6">
+              {!adminUser ? (
+                <div className={`max-w-xl mx-auto p-6 md:p-8 rounded-3xl border shadow-sm space-y-6 ${surface}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4">
+                    <div>
+                      <h2 className="text-xl font-extrabold">Sports Admin & Attendant Desk</h2>
+                      <p className="text-xs text-slate-500">Sign in or register a new authorized coordinator</p>
+                    </div>
+                    <div className="flex bg-slate-500/10 p-1 rounded-xl">
+                      <button
+                        onClick={() => setAdminSubMode('login')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
+                          adminSubMode === 'login' ? 'bg-blue-600 text-white' : 'text-slate-500'
+                        }`}
+                      >
+                        Admin Login
+                      </button>
+                      <button
+                        onClick={() => setAdminSubMode('register')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
+                          adminSubMode === 'register' ? 'bg-blue-600 text-white' : 'text-slate-500'
+                        }`}
+                      >
+                        <UserPlus className="w-3.5 h-3.5" /> Register Admin
+                      </button>
+                    </div>
+                  </div>
+
+                  {adminSubMode === 'login' ? (
+                    <form onSubmit={handleAdminLogin} className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Staff ID</label>
+                        <input
+                          type="text"
+                          value={adminLoginForm.staffId}
+                          onChange={e => setAdminLoginForm({ ...adminLoginForm, staffId: e.target.value })}
+                          placeholder="DESK-01"
+                          className={`w-full px-3.5 py-2.5 rounded-xl border text-sm uppercase font-mono outline-none ${inputStyle}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Admin PIN / Password</label>
+                        <input
+                          type="password"
+                          required
+                          value={adminLoginForm.pin}
+                          onChange={e => setAdminLoginForm({ ...adminLoginForm, pin: e.target.value })}
+                          placeholder="Default Desk PIN: 1234"
+                          className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 inline-flex items-center justify-center gap-2"
+                      >
+                        <KeyRound className="w-4 h-4" /> Unlock Sports Admin Desk
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleAdminRegister} className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Staff / Faculty ID *</label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="STF-104"
+                            value={regAdmin.staffId}
+                            onChange={e => setRegAdmin({ ...regAdmin, staffId: e.target.value })}
+                            className={`w-full px-3 py-2.5 rounded-xl border text-sm uppercase font-mono outline-none ${inputStyle}`}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Coordinator Name *</label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="Prof. / Coach Name"
+                            value={regAdmin.name}
+                            onChange={e => setRegAdmin({ ...regAdmin, name: e.target.value })}
+                            className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Role</label>
+                          <select
+                            value={regAdmin.role}
+                            onChange={e => setRegAdmin({ ...regAdmin, role: e.target.value })}
+                            className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                          >
+                            <option>Sports Coordinator</option>
+                            <option>Physical Education Director</option>
+                            <option>Equipment Attendant</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Create PIN / Password *</label>
+                          <input
+                            type="password"
+                            required
+                            placeholder="Custom PIN"
+                            value={regAdmin.pin}
+                            onChange={e => setRegAdmin({ ...regAdmin, pin: e.target.value })}
+                            className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                          Institutional Invite Code * <span className="font-normal text-slate-400">(Use: ATRIA-SPORTS-2026)</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="ATRIA-SPORTS-2026"
+                          value={regAdmin.inviteCode}
+                          onChange={e => setRegAdmin({ ...regAdmin, inviteCode: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-sm font-mono outline-none ${inputStyle}`}
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700"
+                      >
+                        Register & Open Admin Desk
+                      </button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className={`p-5 rounded-2xl border shadow-xs flex flex-wrap items-center justify-between gap-4 ${surface}`}>
+                    <div>
+                      <span className="text-xs font-bold uppercase text-blue-500">{adminUser.role}</span>
+                      <h2 className="text-lg font-extrabold">
+                        {adminUser.name} <span className="text-xs font-mono text-slate-400">({adminUser.staffId})</span>
+                      </h2>
+                    </div>
+                    <button
+                      onClick={() => setAdminUser(null)}
+                      className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-500/10 inline-flex items-center gap-1.5"
+                    >
+                      <LogOut className="w-3.5 h-3.5" /> Lock Admin Desk
+                    </button>
+                  </div>
+
+                  {/* Add New Asset Form */}
+                  <form
+                    onSubmit={handleAddResource}
+                    className={`p-5 rounded-2xl border shadow-xs grid grid-cols-1 sm:grid-cols-4 gap-3 items-end ${surface}`}
+                  >
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 mb-1">New Asset Code</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. GYM-08"
+                        value={newAsset.code}
+                        onChange={e => setNewAsset({ ...newAsset, code: e.target.value })}
+                        className={`w-full px-3 py-2 rounded-xl border text-xs font-mono uppercase outline-none ${inputStyle}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 mb-1">Equipment / Court Name</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Pec Deck Fly Machine"
+                        value={newAsset.name}
+                        onChange={e => setNewAsset({ ...newAsset, name: e.target.value })}
+                        className={`w-full px-3 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 mb-1">Category</label>
+                      <select
+                        value={newAsset.category}
+                        onChange={e => setNewAsset({ ...newAsset, category: e.target.value })}
+                        className={`w-full px-3 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                      >
+                        <option>Sports Gear</option>
+                        <option>Gym Station</option>
+                        <option>Playground Court</option>
+                      </select>
+                    </div>
+                    <button
+                      type="submit"
+                      className="py-2.5 px-4 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 inline-flex items-center justify-center gap-1.5"
+                    >
+                      <PlusCircle className="w-4 h-4" /> Add Asset Live
+                    </button>
+                  </form>
+
+                  {/* Desk Resource Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {deskResources.map(r => (
+                      <div key={r.code} className={`p-5 rounded-2xl border shadow-xs space-y-3 ${surface}`}>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="text-xs font-mono font-bold text-slate-500">{r.code} • {r.category}</span>
+                            <h3 className="font-bold text-sm sm:text-base">{r.name}</h3>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-500/10">
+                            {r.computedStatus}
+                          </span>
+                        </div>
+
+                        {r.memberUsns?.length > 0 && (
+                          <p className="text-xs text-slate-500">
+                            Holder(s): <strong className="font-mono">{r.memberUsns.join(', ')}</strong>
+                            {r.pickupOtp && <> • Expected OTP: <strong className="font-mono text-blue-500">{r.pickupOtp}</strong></>}
+                          </p>
+                        )}
+
+                        {r.waitlistUsns?.length > 0 && (
+                          <p className="text-xs text-amber-500 font-semibold">
+                            FIFO Waitlist Queue: {r.waitlistUsns.join(' → ')}
+                          </p>
+                        )}
+
+                        {r.computedStatus === 'RESERVED' && (
+                          <div className="flex gap-2 pt-2">
                             <input
                               type="text"
                               maxLength={4}
-                              placeholder="4-digit Code"
-                              value={joinInputs[r.code] || ''}
-                              onChange={e => setJoinInputs({ ...joinInputs, [r.code]: e.target.value })}
-                              className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono"
+                              placeholder="Student OTP"
+                              value={otpInputs[r.code] || ''}
+                              onChange={e => setOtpInputs({ ...otpInputs, [r.code]: e.target.value })}
+                              className={`w-28 px-2.5 py-2 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
                             />
                             <button
-                              onClick={() => handleJoinCourt(r.code)}
-                              className="flex-1 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-bold hover:bg-blue-800"
+                              onClick={() => handleHandover(r.code)}
+                              className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
                             >
-                              Join Squad ({r.joinedCount}/{r.requiredPlayers})
+                              Verify OTP & Handover
                             </button>
                           </div>
                         )}
 
-                        {(r.status === 'RESERVED' || r.status === 'CHECKED_OUT' || r.status === 'OVERDUE') && (
-                          <button
-                            onClick={() => handleWaitlist(r.code)}
-                            className="w-full py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 inline-flex items-center justify-center gap-1.5"
-                          >
-                            <BellRing className="w-3.5 h-3.5" />
-                            Join FIFO Waitlist ({r.waitlistCount || 0} waiting)
-                          </button>
+                        {(r.computedStatus === 'CHECKED_OUT' || r.computedStatus === 'OVERDUE') && (
+                          <div className="space-y-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                            <div className="flex gap-2">
+                              <select
+                                value={returnConditions[r.code] || 'Mint'}
+                                onChange={e => setReturnConditions({ ...returnConditions, [r.code]: e.target.value })}
+                                className={`px-2.5 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                              >
+                                <option value="Mint">Condition: Mint</option>
+                                <option value="Minor Wear">Condition: Minor Wear</option>
+                                <option value="Damaged">Condition: Damaged (Quarantine)</option>
+                              </select>
+                              <input
+                                type="text"
+                                placeholder="Inspection note (optional)"
+                                value={returnNotes[r.code] || ''}
+                                onChange={e => setReturnNotes({ ...returnNotes, [r.code]: e.target.value })}
+                                className={`flex-1 px-2.5 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                              />
+                            </div>
+                            <button
+                              onClick={() => handleReturn(r.code)}
+                              className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+                            >
+                              Complete Desk Return & Update Trust Score
+                            </button>
+                          </div>
+                        )}
+
+                        {r.computedStatus === 'MAINTENANCE' && (
+                          <div className="pt-2">
+                            <p className="text-xs text-purple-500 mb-2">Quarantine Reason: {r.maintenanceNote}</p>
+                            <button
+                              onClick={() => handleClearMaintenance(r.code)}
+                              className="w-full py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold hover:bg-purple-700 inline-flex items-center justify-center gap-1.5"
+                            >
+                              <Wrench className="w-3.5 h-3.5" /> Mark Repaired & Return to Pool
+                            </button>
+                          </div>
                         )}
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== ANALYTICS & TRUST LEADERBOARD ==================== */}
+          {tab === 'analytics' && analytics && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className={`p-5 rounded-2xl border ${surface}`}>
+                  <p className="text-xs font-bold text-slate-500 uppercase">Registered Students</p>
+                  <p className="text-3xl font-black mt-1">{analytics.summary.registeredStudents}</p>
+                </div>
+                <div className={`p-5 rounded-2xl border ${surface}`}>
+                  <p className="text-xs font-bold text-slate-500 uppercase">Total Checkouts</p>
+                  <p className="text-3xl font-black mt-1">{analytics.summary.totalCheckouts}</p>
+                </div>
+                <div className={`p-5 rounded-2xl border ${surface}`}>
+                  <p className="text-xs font-bold text-slate-500 uppercase">Avg Campus Trust Score</p>
+                  <p className="text-3xl font-black text-emerald-500 mt-1">{analytics.summary.avgTrust} / 100</p>
+                </div>
+                <div className={`p-5 rounded-2xl border ${surface}`}>
+                  <p className="text-xs font-bold text-slate-500 uppercase">Maintenance Quarantined</p>
+                  <p className="text-3xl font-black text-purple-500 mt-1">{analytics.summary.maintenanceCount}</p>
                 </div>
               </div>
-            )}
-          </div>
-        )}
 
-        {tab === 'attendant' && (
-          <div className="space-y-6">
-            {!adminUser ? (
-              <div className="max-w-xl mx-auto bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-                  <div>
-                    <h2 className="text-xl font-bold">Sports Admin & Attendant Desk</h2>
-                    <p className="text-xs text-slate-500">Sign in or register a new authorized coordinator</p>
-                  </div>
-                  <div className="flex bg-slate-100 p-1 rounded-xl">
-                    <button
-                      onClick={() => setAdminSubMode('login')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
-                        adminSubMode === 'login' ? 'bg-slate-900 text-white' : 'text-slate-600'
-                      }`}
-                    >
-                      Admin Login
-                    </button>
-                    <button
-                      onClick={() => setAdminSubMode('register')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
-                        adminSubMode === 'register' ? 'bg-blue-700 text-white' : 'text-slate-600'
-                      }`}
-                    >
-                      <UserPlus className="w-3.5 h-3.5" /> Register Admin
-                    </button>
-                  </div>
-                </div>
-
-                {adminSubMode === 'login' ? (
-                  <form onSubmit={handleAdminLogin} className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Staff ID</label>
-                      <input
-                        type="text"
-                        value={adminLoginForm.staffId}
-                        onChange={e => setAdminLoginForm({ ...adminLoginForm, staffId: e.target.value })}
-                        placeholder="DESK-01"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Admin PIN / Password</label>
-                      <input
-                        type="password"
-                        required
-                        value={adminLoginForm.pin}
-                        onChange={e => setAdminLoginForm({ ...adminLoginForm, pin: e.target.value })}
-                        placeholder="Default Desk PIN: 1234"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 inline-flex items-center justify-center gap-2"
-                    >
-                      <KeyRound className="w-4 h-4" /> Unlock Sports Admin Desk
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleAdminRegister} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Staff / Faculty ID *</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="STF-104"
-                          value={regAdmin.staffId}
-                          onChange={e => setRegAdmin({ ...regAdmin, staffId: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Coordinator Name *</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Prof. / Coach Name"
-                          value={regAdmin.name}
-                          onChange={e => setRegAdmin({ ...regAdmin, name: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Role</label>
-                        <select
-                          value={regAdmin.role}
-                          onChange={e => setRegAdmin({ ...regAdmin, role: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
-                        >
-                          <option>Sports Coordinator</option>
-                          <option>Physical Education Director</option>
-                          <option>Equipment Attendant</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Create PIN / Password *</label>
-                        <input
-                          type="password"
-                          required
-                          placeholder="Custom PIN"
-                          value={regAdmin.pin}
-                          onChange={e => setRegAdmin({ ...regAdmin, pin: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">
-                        Institutional Invite Code * <span className="text-slate-400 font-normal">(Use: ATRIA-SPORTS-2026)</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="ATRIA-SPORTS-2026"
-                        value={regAdmin.inviteCode}
-                        onChange={e => setRegAdmin({ ...regAdmin, inviteCode: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 rounded-xl bg-blue-700 text-white font-bold text-sm hover:bg-blue-800"
-                    >
-                      Register & Open Admin Desk
-                    </button>
-                  </form>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-6">
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <span className="text-xs font-bold uppercase text-blue-700">{adminUser.role}</span>
-                    <h2 className="text-lg font-bold">
-                      {adminUser.name} <span className="text-xs font-mono text-slate-500">({adminUser.staffId})</span>
-                    </h2>
-                  </div>
-                  <button
-                    onClick={() => setAdminUser(null)}
-                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-100 inline-flex items-center gap-1.5"
-                  >
-                    <LogOut className="w-3.5 h-3.5" /> Lock Admin Desk
-                  </button>
-                </div>
-
-                <form
-                  onSubmit={handleAddResource}
-                  className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
-                >
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">New Asset Code</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. TT-01"
-                      value={newAsset.code}
-                      onChange={e => setNewAsset({ ...newAsset, code: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Equipment / Court Name</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Table Tennis Table #1"
-                      value={newAsset.name}
-                      onChange={e => setNewAsset({ ...newAsset, name: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Category</label>
-                    <select
-                      value={newAsset.category}
-                      onChange={e => setNewAsset({ ...newAsset, category: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
-                    >
-                      <option>Sports Gear</option>
-                      <option>Gym Station</option>
-                      <option>Playground Court</option>
-                    </select>
-                  </div>
-                  <button
-                    type="submit"
-                    className="py-2 px-4 rounded-xl bg-blue-700 text-white text-xs font-bold hover:bg-blue-800 inline-flex items-center justify-center gap-1.5"
-                  >
-                    <PlusCircle className="w-4 h-4" /> Add Asset Live
-                  </button>
-                </form>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {deskResources.map(r => (
-                    <div key={r.code} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                      <div className="flex items-center justify-between">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className={`p-6 rounded-3xl border shadow-xs ${surface}`}>
+                  <h3 className="font-extrabold text-base mb-4 flex items-center gap-2">
+                    <Award className="w-5 h-5 text-emerald-500" /> Student Fairness & Trust Leaderboard
+                  </h3>
+                  <div className="space-y-2.5">
+                    {analytics.leaderboard.map((s, idx) => (
+                      <div key={s.usn} className="flex items-center justify-between p-3 rounded-xl bg-slate-500/5 border border-slate-500/10">
                         <div>
-                          <span className="text-xs font-mono font-bold text-slate-500">{r.code} • {r.category}</span>
-                          <h3 className="font-bold text-slate-900">{r.name}</h3>
+                          <span className="font-bold text-xs text-slate-400 mr-2">#{idx + 1}</span>
+                          <span className="font-bold text-sm">{s.name}</span>
+                          <span className="ml-2 text-xs font-mono text-slate-500">{s.usn}</span>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">
-                          {r.computedStatus}
+                        <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600">
+                          {s.trustScore ?? 100} pts
                         </span>
                       </div>
-
-                      {r.memberUsns?.length > 0 && (
-                        <p className="text-xs text-slate-600">
-                          Holder(s): <strong className="font-mono">{r.memberUsns.join(', ')}</strong>
-                          {r.pickupOtp && <> • Expected OTP: <strong className="font-mono text-blue-700">{r.pickupOtp}</strong></>}
-                        </p>
-                      )}
-
-                      {r.waitlistUsns?.length > 0 && (
-                        <p className="text-xs text-amber-700 font-medium">
-                          FIFO Waitlist Queue: {r.waitlistUsns.join(' → ')}
-                        </p>
-                      )}
-
-                      {r.computedStatus === 'RESERVED' && (
-                        <div className="flex gap-2 pt-2">
-                          <input
-                            type="text"
-                            maxLength={4}
-                            placeholder="Student OTP"
-                            value={otpInputs[r.code] || ''}
-                            onChange={e => setOtpInputs({ ...otpInputs, [r.code]: e.target.value })}
-                            className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono"
-                          />
-                          <button
-                            onClick={() => handleHandover(r.code)}
-                            className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
-                          >
-                            Verify OTP & Handover
-                          </button>
-                        </div>
-                      )}
-
-                      {(r.computedStatus === 'CHECKED_OUT' || r.computedStatus === 'OVERDUE') && (
-                        <div className="space-y-2 pt-2 border-t border-slate-100">
-                          <div className="flex gap-2">
-                            <select
-                              value={returnConditions[r.code] || 'Mint'}
-                              onChange={e => setReturnConditions({ ...returnConditions, [r.code]: e.target.value })}
-                              className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
-                            >
-                              <option value="Mint">Condition: Mint</option>
-                              <option value="Minor Wear">Condition: Minor Wear</option>
-                              <option value="Damaged">Condition: Damaged (Quarantine)</option>
-                            </select>
-                            <input
-                              type="text"
-                              placeholder="Inspection note (optional)"
-                              value={returnNotes[r.code] || ''}
-                              onChange={e => setReturnNotes({ ...returnNotes, [r.code]: e.target.value })}
-                              className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
-                            />
-                          </div>
-                          <button
-                            onClick={() => handleReturn(r.code)}
-                            className="w-full py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
-                          >
-                            Complete Desk Return & Update Trust Score
-                          </button>
-                        </div>
-                      )}
-
-                      {r.computedStatus === 'MAINTENANCE' && (
-                        <div className="pt-2">
-                          <p className="text-xs text-purple-700 mb-2">Quarantine Reason: {r.maintenanceNote}</p>
-                          <button
-                            onClick={() => handleClearMaintenance(r.code)}
-                            className="w-full py-2 rounded-lg bg-purple-700 text-white text-xs font-bold hover:bg-purple-800 inline-flex items-center justify-center gap-1.5"
-                          >
-                            <Wrench className="w-3.5 h-3.5" /> Mark Repaired & Return to Pool
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
 
-        {tab === 'analytics' && analytics && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-white p-5 rounded-2xl border border-slate-200">
-                <p className="text-xs font-bold text-slate-500 uppercase">Registered Students</p>
-                <p className="text-3xl font-extrabold mt-1">{analytics.summary.registeredStudents}</p>
-              </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200">
-                <p className="text-xs font-bold text-slate-500 uppercase">Total Checkouts</p>
-                <p className="text-3xl font-extrabold mt-1">{analytics.summary.totalCheckouts}</p>
-              </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200">
-                <p className="text-xs font-bold text-slate-500 uppercase">Avg Campus Trust Score</p>
-                <p className="text-3xl font-extrabold text-emerald-600 mt-1">{analytics.summary.avgTrust} / 100</p>
-              </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200">
-                <p className="text-xs font-bold text-slate-500 uppercase">Maintenance Quarantined</p>
-                <p className="text-3xl font-extrabold text-purple-600 mt-1">{analytics.summary.maintenanceCount}</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <h3 className="font-bold text-base mb-4 flex items-center gap-2">
-                  <Award className="w-5 h-5 text-emerald-600" /> Student Fairness & Trust Leaderboard
-                </h3>
-                <div className="space-y-2.5">
-                  {analytics.leaderboard.map((s, idx) => (
-                    <div key={s.usn} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <div>
-                        <span className="font-bold text-xs text-slate-400 mr-2">#{idx + 1}</span>
-                        <span className="font-bold text-sm">{s.name}</span>
-                        <span className="ml-2 text-xs font-mono text-slate-500">{s.usn}</span>
+                <div className={`p-6 rounded-3xl border shadow-xs ${surface}`}>
+                  <h3 className="font-extrabold text-base mb-4 flex items-center gap-2">
+                    <Lock className="w-5 h-5 text-blue-500" /> Immutable Escrow Audit Trail
+                  </h3>
+                  <div className="space-y-2.5 max-h-80 overflow-y-auto">
+                    {analytics.recentLogs.map((log, idx) => (
+                      <div key={idx} className="p-3 rounded-xl bg-slate-500/5 border border-slate-500/10 text-xs">
+                        <div className="flex items-center justify-between font-bold">
+                          <span>{log.action} {log.resourceCode ? `(${log.resourceCode})` : ''}</span>
+                          <span className="font-mono text-slate-500">{log.actor}</span>
+                        </div>
+                        <p className="text-slate-500 mt-1">{log.details}</p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                        {s.trustScore ?? 100} pts
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <h3 className="font-bold text-base mb-4 flex items-center gap-2">
-                  <Lock className="w-5 h-5 text-blue-700" /> Immutable Escrow Audit Trail
-                </h3>
-                <div className="space-y-2.5 max-h-80 overflow-y-auto">
-                  {analytics.recentLogs.map((log, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                      <div className="flex items-center justify-between font-bold text-slate-800">
-                        <span>{log.action} {log.resourceCode ? `(${log.resourceCode})` : ''}</span>
-                        <span className="font-mono text-slate-500">{log.actor}</span>
-                      </div>
-                      <p className="text-slate-600 mt-1">{log.details}</p>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
-      </main>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
