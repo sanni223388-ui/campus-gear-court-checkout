@@ -32,6 +32,10 @@ const StudentSchema = new mongoose.Schema({
     type: Object,
     default: null
   },
+  workoutPlan: {
+    type: Object,
+    default: null
+  },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -370,6 +374,23 @@ app.get('/api/student/my-status/:usn', async (req, res) => {
     })),
     cooldowns: activeCooldowns
   });
+});
+
+app.post('/api/student/workout-plan', async (req, res) => {
+  try {
+    const { usn, workoutPlan } = req.body;
+    if (!usn || !workoutPlan) return res.status(400).json({ error: 'USN and workout plan are required.' });
+    const cleanUsn = usn.trim().toUpperCase();
+    const updated = await Student.findOneAndUpdate(
+      { usn: cleanUsn },
+      { $set: { workoutPlan } },
+      { new: true, projection: '-passwordHash' }
+    );
+    if (!updated) return res.status(404).json({ error: 'Student not found.' });
+    res.json({ message: 'Saved your Workout Plan to your student USN profile!', student: updated });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.post('/api/student/fitness-plan', async (req, res) => {

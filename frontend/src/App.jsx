@@ -32,7 +32,10 @@ import {
   Layers,
   Flame,
   Utensils,
-  Scale
+  Scale,
+  Calendar,
+  Trash2,
+  Sparkles as SparkleIcon
 } from 'lucide-react';
 
 const API =
@@ -85,6 +88,19 @@ export default function App() {
   const [studentViewMode, setStudentViewMode] = useState('facilities');
   const [caloriesCalculated, setCaloriesCalculated] = useState(false);
   const [dietSuggested, setDietSuggested] = useState(false);
+  const [workoutConfig, setWorkoutConfig] = useState({
+    goal: "hypertrophy",
+    splitDays: "6day",
+    level: "intermediate"
+  });
+  const [workoutSchedule, setWorkoutSchedule] = useState([]);
+  const [customExercise, setCustomExercise] = useState({
+    day: "Monday",
+    exercise: "",
+    sets: "4",
+    reps: "10–12",
+    stationCode: "GYM-01"
+  });
 
   const [students, setStudents] = useState([]);
   const [publicResources, setPublicResources] = useState([]);
@@ -239,8 +255,15 @@ export default function App() {
       setCalcForm(prev => ({
         ...prev,
         ...data.student.fitnessPlan,
-        mealStyle: data.student.fitnessPlan.mealStyle || 'gym'
+        mealStyle: data.student.fitnessPlan.mealStyle || "gym"
       }));
+    }
+    if (data.student?.workoutPlan?.schedule) {
+      setWorkoutSchedule(data.student.workoutPlan.schedule);
+      if (data.student.workoutPlan.config) {
+        setWorkoutConfig(data.student.workoutPlan.config);
+      }
+    }));
     }
     notify('success', data.message);
     loadAll();
@@ -630,6 +653,237 @@ export default function App() {
     if (!res.ok) return notify('error', data.error);
     setStudentUser(data.student);
     notify('success', data.message);
+  };
+
+    const generateSuggestedWorkout = () => {
+    const { goal, splitDays, level } = workoutConfig;
+    const repRange =
+      goal === "strength"
+        ? "4 sets × 5–6 reps"
+        : goal === "fatloss"
+        ? "3 sets × 15–18 reps (45s rest)"
+        : level === "beginner"
+        ? "3 sets × 10–12 reps"
+        : "4 sets × 8–12 reps";
+
+    let generated = [];
+
+    if (splitDays === "6day") {
+      generated = [
+        {
+          id: "w-1",
+          day: "Monday • Chest, Triceps & Abs",
+          station: "GYM-01 / GYM-08 / GYM-10",
+          exercises: [
+            `Incline Dumbbell Press (${repRange})`,
+            `Flat Barbell Bench Press (${repRange})`,
+            `Pec Deck Machine Fly (3 sets × 12–15 reps)`,
+            `Cable Triceps Rope Pushdown & Overhead Extension (3 sets × 12–15 reps)`,
+            `Decline Ab Crunches & Hanging Leg Raises (3 sets × 15 reps)`
+          ]
+        },
+        {
+          id: "w-2",
+          day: "Tuesday • Back, Biceps & Forearms",
+          station: "GYM-05 / GYM-10 / GYM-13",
+          exercises: [
+            `Conventional Deadlift / Barbell Row (${repRange})`,
+            `Wide-Grip Lat Pulldown (${repRange})`,
+            `Seated Cable Row (3 sets × 10–12 reps)`,
+            `EZ-Bar Preacher Curl & Dumbbell Hammer Curl (3 sets × 12 reps)`,
+            `Wrist Curls & Farmer Carries (3 sets × 40s)`
+          ]
+        },
+        {
+          id: "w-3",
+          day: "Wednesday • Legs & Shoulders",
+          station: "GYM-02 / GYM-04 / GYM-09",
+          exercises: [
+            `Barbell Back Squat (${repRange})`,
+            `45-Degree Leg Press & Leg Extensions (3 sets × 12–15 reps)`,
+            `Dumbbell Overhead Shoulder Press (${repRange})`,
+            `Dumbbell Lateral Raises & Front Raises (4 sets × 15 reps)`,
+            `Rear Delt Cable Face Pulls (3 sets × 15 reps)`
+          ]
+        },
+        {
+          id: "w-4",
+          day: "Thursday • Chest, Triceps & Core (Volume)",
+          station: "GYM-01 / GYM-03 / GYM-14",
+          exercises: [
+            `Incline Barbell / Smith Press (${repRange})`,
+            `High-to-Low Cable Crossover Fly (3 sets × 15 reps)`,
+            `Weighted Dips & Dumbbell Triceps Kickbacks (3 sets × 12 reps)`,
+            `Plank Holds & Russian Twists (3 sets × 45s)`
+          ]
+        },
+        {
+          id: "w-5",
+          day: "Friday • Back, Biceps & Forearms (Volume)",
+          station: "GYM-05 / GYM-07 / GYM-10",
+          exercises: [
+            `Pull-Ups / Assisted Pull-Ups (4 sets × max reps)`,
+            `Single-Arm Dumbbell Row (${repRange})`,
+            `Incline Dumbbell Curl & Cable Curl (3 sets × 12–15 reps)`,
+            `Reverse EZ-Bar Forearm Curls (3 sets × 15 reps)`
+          ]
+        },
+        {
+          id: "w-6",
+          day: "Saturday • Legs, Shoulders & Conditioning",
+          station: "GYM-02 / GYM-09 / GYM-12",
+          exercises: [
+            `Bulgarian Split Squats & Lying Hamstring Curls (3 sets × 12 reps)`,
+            `Seated Dumbbell Arnold Press (${repRange})`,
+            `Cable Lateral Raises & Shrugs (4 sets × 15 reps)`,
+            `15-Min Concept2 Rowing / Assault Bike Finisher`
+          ]
+        }
+      ];
+    } else if (splitDays === "4day") {
+      generated = [
+        {
+          id: "w-u1",
+          day: "Monday • Upper Body Power",
+          station: "GYM-01 / GYM-05",
+          exercises: [
+            `Flat Bench Press (${repRange})`,
+            `Lat Pulldown & Seated Cable Row (${repRange})`,
+            `Overhead Dumbbell Press (3 sets × 10 reps)`,
+            `Barbell Bicep Curl + Triceps Rope Pushdown (3 sets × 12 reps)`
+          ]
+        },
+        {
+          id: "w-l1",
+          day: "Tuesday • Lower Body Strength",
+          station: "GYM-02 / GYM-04 / GYM-09",
+          exercises: [
+            `Olympic Barbell Squat (${repRange})`,
+            `45-Degree Leg Press (3 sets × 12 reps)`,
+            `Leg Extension & Hamstring Curl Superset (3 sets × 15 reps)`,
+            `Decline Ab Crunches (3 sets × 20 reps)`
+          ]
+        },
+        {
+          id: "w-u2",
+          day: "Thursday • Upper Body Hypertrophy",
+          station: "GYM-03 / GYM-08 / GYM-10",
+          exercises: [
+            `Incline Dumbbell Press (${repRange})`,
+            `Cable Crossover Fly & Pec Deck (3 sets × 15 reps)`,
+            `Lateral Raises & Face Pulls (4 sets × 15 reps)`,
+            `Preacher Curl + Overhead Triceps Extension (3 sets × 12 reps)`
+          ]
+        },
+        {
+          id: "w-l2",
+          day: "Friday • Lower Body & Athletic Conditioning",
+          station: "GYM-13 / GYM-06 / GYM-12",
+          exercises: [
+            `Deadlift Platform Pulls (${repRange})`,
+            `Bulgarian Split Squats (3 sets × 10 reps/leg)`,
+            `Kettlebell Swings & Battle Ropes (4 rounds × 30s)`,
+            `Treadmill Incline Walk / Rowing Ergometer (15 mins)`
+          ]
+        }
+      ];
+    } else {
+      generated = [
+        {
+          id: "w-fb1",
+          day: "Monday • Full Body Foundation A",
+          station: "GYM-01 / GYM-02 / GYM-05",
+          exercises: [
+            `Barbell Squat (${repRange})`,
+            `Flat Dumbbell Bench Press (${repRange})`,
+            `Lat Pulldown (${repRange})`,
+            `Dumbbell Lateral Raises & Plank (3 sets × 15 reps / 45s)`
+          ]
+        },
+        {
+          id: "w-fb2",
+          day: "Wednesday • Full Body Athletic B",
+          station: "GYM-13 / GYM-11 / GYM-10",
+          exercises: [
+            `Deadlift / Romanian Deadlift (${repRange})`,
+            `Incline Chest & Shoulder Press (${repRange})`,
+            `Seated Cable Row (3 sets × 12 reps)`,
+            `EZ-Bar Curl & Triceps Rope Pushdown (3 sets × 12 reps)`
+          ]
+        },
+        {
+          id: "w-fb3",
+          day: "Friday • Full Body Conditioning C",
+          station: "GYM-04 / GYM-03 / GYM-06",
+          exercises: [
+            `Leg Press & Leg Curl (${repRange})`,
+            `Cable Crossover Fly (3 sets × 15 reps)`,
+            `Assisted Pull-Ups / Dips (3 sets × 10 reps)`,
+            `20-Min Assault Bike / Treadmill HIIT Intervals`
+          ]
+        }
+      ];
+    }
+
+    setWorkoutSchedule(generated);
+    notify("success", "Generated personalized workout routine! You can also add or edit custom exercises below.");
+  };
+
+  const handleAddCustomExercise = e => {
+    e.preventDefault();
+    if (!customExercise.exercise.trim()) return;
+    const entryText = `${customExercise.exercise.trim()} (${customExercise.sets} sets × ${customExercise.reps} reps)`;
+    const existingIdx = workoutSchedule.findIndex(d => d.day.startsWith(customExercise.day));
+
+    if (existingIdx >= 0) {
+      const updated = [...workoutSchedule];
+      updated[existingIdx] = {
+        ...updated[existingIdx],
+        exercises: [...updated[existingIdx].exercises, entryText]
+      };
+      setWorkoutSchedule(updated);
+    } else {
+      setWorkoutSchedule([
+        ...workoutSchedule,
+        {
+          id: "custom-" + Date.now(),
+          day: `${customExercise.day} • Custom Workout Session`,
+          station: customExercise.stationCode || "GYM-01",
+          exercises: [entryText]
+        }
+      ]);
+    }
+    setCustomExercise({ ...customExercise, exercise: "" });
+    notify("success", `Added "${entryText}" to ${customExercise.day}!`);
+  };
+
+  const handleRemoveExercise = (dayId, exIdx) => {
+    const updated = workoutSchedule
+      .map(d => {
+        if (d.id !== dayId) return d;
+        return { ...d, exercises: d.exercises.filter((_, i) => i !== exIdx) };
+      })
+      .filter(d => d.exercises.length > 0);
+    setWorkoutSchedule(updated);
+  };
+
+  const handleSaveWorkoutPlan = async () => {
+    const res = await fetch(`${API}/student/workout-plan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        usn: studentUser.usn,
+        workoutPlan: {
+          config: workoutConfig,
+          schedule: workoutSchedule,
+          updatedAt: new Date().toISOString()
+        }
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return notify("error", data.error);
+    setStudentUser(data.student);
+    notify("success", data.message);
   };
 
   const gearList = publicResources.filter(r => r.category === 'Sports Gear');
@@ -1298,7 +1552,18 @@ export default function App() {
                           : 'text-slate-500 hover:bg-slate-500/10'
                       }`}
                     >
-                      <Flame className="w-4 h-4" /> Calorie & Indian Diet Planner (Student Only)
+                      <Flame className="w-4 h-4" /> Calorie & Indian Diet Planner
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStudentViewMode("workout")}
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
+                        studentViewMode === "workout"
+                          ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xs"
+                          : "text-slate-500 hover:bg-slate-500/10"
+                      }`}
+                    >
+                      <Calendar className="w-4 h-4" /> Workout Plan Builder & Routine Generator
                     </button>
                   </div>
 
@@ -1549,7 +1814,201 @@ export default function App() {
                         )}
                       </div>
                     );
-                  })() : (
+                  })() ) : studentViewMode === "workout" ? (
+                    <div className="space-y-6">
+                      {/* Suggested Routine Generator Card */}
+                      <div className={`p-6 rounded-3xl border shadow-xs space-y-5 ${surface}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4">
+                          <div>
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-500">
+                              Student-Exclusive Training Studio
+                            </span>
+                            <h3 className="text-lg font-black">
+                              Smart Workout Split Generator & Custom Routine Builder
+                            </h3>
+                          </div>
+                          {workoutSchedule.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={handleSaveWorkoutPlan}
+                              className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-xs"
+                            >
+                              Save Workout Plan to My USN
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Training Goal</label>
+                            <select
+                              value={workoutConfig.goal}
+                              onChange={e => setWorkoutConfig({ ...workoutConfig, goal: e.target.value })}
+                              className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
+                            >
+                              <option value="hypertrophy">Lean Muscle Gain (Hypertrophy)</option>
+                              <option value="strength">Strength & Compound Power</option>
+                              <option value="fatloss">Fat Loss & Conditioning</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Weekly Training Split</label>
+                            <select
+                              value={workoutConfig.splitDays}
+                              onChange={e => setWorkoutConfig({ ...workoutConfig, splitDays: e.target.value })}
+                              className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
+                            >
+                              <option value="6day">6-Day Dual-Muscle Split (Chest/Tri, Back/Bi, Legs/Shoulders)</option>
+                              <option value="4day">4-Day Upper / Lower Athletic Split</option>
+                              <option value="3day">3-Day Full Body Campus Schedule</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Experience Level</label>
+                            <select
+                              value={workoutConfig.level}
+                              onChange={e => setWorkoutConfig({ ...workoutConfig, level: e.target.value })}
+                              className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
+                            >
+                              <option value="beginner">Beginner (0–6 Months)</option>
+                              <option value="intermediate">Intermediate (6–24 Months)</option>
+                              <option value="advanced">Advanced Lifter</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={generateSuggestedWorkout}
+                            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs sm:text-sm font-extrabold hover:opacity-95 shadow-md transition"
+                          >
+                            <Sparkles className="w-4 h-4" />
+                            Suggest Workout Plan
+                          </button>
+                          {workoutSchedule.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setWorkoutSchedule([])}
+                              className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-500 hover:bg-slate-500/10"
+                            >
+                              Clear Routine
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Create Your Own Custom Exercise Builder */}
+                      <form onSubmit={handleAddCustomExercise} className={`p-6 rounded-3xl border shadow-xs space-y-4 ${surface}`}>
+                        <div>
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-500">
+                            Create Your Own Workout Plan
+                          </span>
+                          <h4 className="text-base font-extrabold">
+                            Add Custom Exercise to Any Day (Mapped to Campus Gym Stations)
+                          </h4>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Day</label>
+                            <select
+                              value={customExercise.day}
+                              onChange={e => setCustomExercise({ ...customExercise, day: e.target.value })}
+                              className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
+                            >
+                              <option>Monday</option>
+                              <option>Tuesday</option>
+                              <option>Wednesday</option>
+                              <option>Thursday</option>
+                              <option>Friday</option>
+                              <option>Saturday</option>
+                            </select>
+                          </div>
+
+                          <div className="lg:col-span-2">
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Exercise Name *</label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="e.g. Incline Dumbbell Press / Bulgarian Split Squat"
+                              value={customExercise.exercise}
+                              onChange={e => setCustomExercise({ ...customExercise, exercise: e.target.value })}
+                              className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Sets</label>
+                            <input
+                              type="text"
+                              value={customExercise.sets}
+                              onChange={e => setCustomExercise({ ...customExercise, sets: e.target.value })}
+                              className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Reps / Time</label>
+                            <input
+                              type="text"
+                              value={customExercise.reps}
+                              onChange={e => setCustomExercise({ ...customExercise, reps: e.target.value })}
+                              className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
+                            />
+                          </div>
+
+                          <button
+                            type="submit"
+                            className="py-2.5 px-4 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 inline-flex items-center justify-center gap-1.5 shadow-sm"
+                          >
+                            <PlusCircle className="w-4 h-4" /> Add Exercise
+                          </button>
+                        </div>
+                      </form>
+
+                      {/* Weekly Workout Plan Cards */}
+                      {workoutSchedule.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {workoutSchedule.map(dayPlan => (
+                            <div key={dayPlan.id} className={`p-5 rounded-2xl border shadow-xs space-y-3 ${surface}`}>
+                              <div className="flex items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800 pb-2.5">
+                                <h4 className="font-extrabold text-sm text-indigo-600">{dayPlan.day}</h4>
+                                <span className="px-2.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 font-mono text-[11px] font-bold">
+                                  {dayPlan.station}
+                                </span>
+                              </div>
+                              <ul className="space-y-2">
+                                {(dayPlan.exercises || []).map((ex, idx) => (
+                                  <li key={idx} className="flex items-center justify-between gap-2 text-xs font-medium p-2 rounded-xl bg-slate-500/5">
+                                    <span>• {ex}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveExercise(dayPlan.id, idx)}
+                                      title="Remove exercise"
+                                      className="text-slate-400 hover:text-rose-500 p-1"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className={`p-8 rounded-3xl border text-center space-y-2 ${surface}`}>
+                          <Dumbbell className="w-8 h-8 text-indigo-500 mx-auto" />
+                          <p className="font-bold text-sm">No workout schedule active yet</p>
+                          <p className="text-xs text-slate-500">
+                            Click <strong>Suggest Workout Plan</strong> above for an instant split, or build your own routine day-by-day!
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
                     <>
                       {myStatus?.activeResource && (
                         <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 text-white shadow-lg flex flex-wrap items-center justify-between gap-4">
