@@ -83,6 +83,8 @@ export default function App() {
   const [authSubMode, setAuthSubMode] = useState('login');
   const [adminSubMode, setAdminSubMode] = useState('login');
   const [studentViewMode, setStudentViewMode] = useState('facilities');
+  const [caloriesCalculated, setCaloriesCalculated] = useState(false);
+  const [dietSuggested, setDietSuggested] = useState(false);
 
   const [students, setStudents] = useState([]);
   const [publicResources, setPublicResources] = useState([]);
@@ -234,7 +236,11 @@ export default function App() {
     if (!res.ok) return notify('error', data.error);
     setStudentUser(data.student);
     if (data.student?.fitnessPlan) {
-      setCalcForm(prev => ({ ...prev, ...data.student.fitnessPlan }));
+      setCalcForm(prev => ({
+        ...prev,
+        ...data.student.fitnessPlan,
+        mealStyle: data.student.fitnessPlan.mealStyle || 'gym'
+      }));
     }
     notify('success', data.message);
     loadAll();
@@ -400,7 +406,7 @@ export default function App() {
     const mult = Number(calcForm.activity) || 1.55;
 
     const bmr =
-      calcForm.gender === "male"
+      calcForm.gender === 'male'
         ? 10 * w + 6.25 * h - 5 * a + 5
         : 10 * w + 6.25 * h - 5 * a - 161;
 
@@ -409,14 +415,14 @@ export default function App() {
     const loseCal = Math.max(1300, maintenance - 450);
 
     const activeCalories =
-      calcForm.selectedGoal === "gain"
+      calcForm.selectedGoal === 'gain'
         ? gainCal
-        : calcForm.selectedGoal === "lose"
+        : calcForm.selectedGoal === 'lose'
         ? loseCal
         : maintenance;
 
     const proteinGrams =
-      calcForm.selectedGoal === "lose"
+      calcForm.selectedGoal === 'lose'
         ? Math.round(w * 2.1)
         : Math.round(w * 1.9);
     const fatGrams = Math.round((activeCalories * 0.25) / 9);
@@ -425,7 +431,6 @@ export default function App() {
       Math.round((activeCalories - proteinGrams * 4 - fatGrams * 9) / 4)
     );
 
-    // Dynamic gram scaling based on calculated calorie & protein targets
     const calFactor = activeCalories / 2200;
     const protFactor = proteinGrams / 125;
 
@@ -437,7 +442,7 @@ export default function App() {
     const lunchChickenG = Math.round(chickenTotalG * 0.6);
     const dinnerChickenG = chickenTotalG - lunchChickenG;
     const eggWhites = Math.max(2, Math.min(6, Math.round(3 * protFactor)));
-    const wholeEggs = calcForm.selectedGoal === "lose" ? 1 : 2;
+    const wholeEggs = calcForm.selectedGoal === 'lose' ? 1 : 2;
     const paneerG = Math.max(80, Math.min(220, Math.round((120 * protFactor) / 10) * 10));
     const soyaG = Math.max(35, Math.min(90, Math.round((50 * protFactor) / 5) * 5));
 
@@ -446,122 +451,122 @@ export default function App() {
     const m3Prot = Math.round(proteinGrams * 0.22);
     const m4Prot = Math.max(18, proteinGrams - (m1Prot + m2Prot + m3Prot));
 
-    const style = calcForm.mealStyle || "gym";
-    const isNonVeg = calcForm.dietType === "nonveg";
+    const style = calcForm.mealStyle || 'gym';
+    const isNonVeg = calcForm.dietType === 'nonveg';
 
     let meals = [];
 
-    if (isNonVeg && style === "gym") {
+    if (isNonVeg && style === 'gym') {
       meals = [
         {
-          slot: "Meal 1 • Morning Fuel (7:30 AM)",
-          items: `${oatsG}g Rolled Oats + ${milkMl}ml Toned Milk + ${eggWhites} Boiled Egg Whites & ${wholeEggs} Whole Egg(s) + ${calcForm.selectedGoal === "lose" ? "Green Tea" : "1 Banana"} (Zero Sugar)`,
+          slot: 'Meal 1 • Morning Fuel (7:30 AM)',
+          items: `${oatsG}g Rolled Oats + ${milkMl}ml Toned Milk + ${eggWhites} Boiled Egg Whites & ${wholeEggs} Whole Egg(s) + ${calcForm.selectedGoal === 'lose' ? 'Green Tea' : '1 Banana'} (Zero Sugar)`,
           protein: `${m1Prot}g Protein`
         },
         {
-          slot: "Meal 2 • Campus Lunch (1:00 PM)",
+          slot: 'Meal 2 • Campus Lunch (1:00 PM)',
           items: `${riceG}g Boiled White/Brown Rice + 1 Bowl Thick Dal + ${lunchChickenG}g Grilled Chicken Breast + Mixed Sabzi & Cucumber Salad`,
           protein: `${m2Prot}g Protein`
         },
         {
-          slot: "Meal 3 • Pre/Post-Gym Shake & Snack (6:00 PM)",
-          items: `1 Scoop Whey Protein in ${calcForm.selectedGoal === "gain" ? "250ml Milk + 15g Peanut Butter" : "Cold Water"} + ${calcForm.selectedGoal === "lose" ? "30g Roasted Chana" : "1 Banana & 8 Almonds"}`,
+          slot: 'Meal 3 • Pre/Post-Gym Shake & Snack (6:00 PM)',
+          items: `1 Scoop Whey Protein in ${calcForm.selectedGoal === 'gain' ? '250ml Milk + 15g Peanut Butter' : 'Cold Water'} + ${calcForm.selectedGoal === 'lose' ? '30g Roasted Chana' : '1 Banana & 8 Almonds'}`,
           protein: `${m3Prot}g Protein`
         },
         {
-          slot: "Meal 4 • Recovery Dinner (9:15 PM)",
+          slot: 'Meal 4 • Recovery Dinner (9:15 PM)',
           items: `${chapatiCount} Whole Wheat Chapati(s) + ${dinnerChickenG}g Chicken Breast / Egg Bhurji + Sautéed Veggies & 100ml Curd`,
           protein: `${m4Prot}g Protein`
         }
       ];
-    } else if (isNonVeg && style === "south") {
+    } else if (isNonVeg && style === 'south') {
       meals = [
         {
-          slot: "Meal 1 • South Indian Breakfast (7:30 AM)",
-          items: `${calcForm.selectedGoal === "lose" ? "2 Idlis or 1 Plain Dosa" : "3 Idlis or 2 Masala/Plain Dosas"} + Sambar + ${eggWhites} Egg Whites & ${wholeEggs} Whole Egg(s) (Zero Sugar Coffee/Tea)`,
+          slot: 'Meal 1 • South Indian Breakfast (7:30 AM)',
+          items: `${calcForm.selectedGoal === 'lose' ? '2 Idlis or 1 Plain Dosa' : '3 Idlis or 2 Masala/Plain Dosas'} + Sambar + ${eggWhites} Egg Whites & ${wholeEggs} Whole Egg(s) (Zero Sugar Coffee/Tea)`,
           protein: `${m1Prot}g Protein`
         },
         {
-          slot: "Meal 2 • Afternoon Meals (1:00 PM)",
+          slot: 'Meal 2 • Afternoon Meals (1:00 PM)',
           items: `${riceG}g Steamed Rice + Sambar/Rasam + ${lunchChickenG}g Pepper Chicken / Fish Fry (Low Oil) + Poriyal & Buttermilk`,
           protein: `${m2Prot}g Protein`
         },
         {
-          slot: "Meal 3 • Evening Gym Fuel (6:00 PM)",
-          items: `1 Scoop Whey Protein + ${calcForm.selectedGoal === "lose" ? "40g Boiled Sundal (Chickpeas)" : "1 Ragi Malt (Unsweetened) + 1 Banana"}`,
+          slot: 'Meal 3 • Evening Gym Fuel (6:00 PM)',
+          items: `1 Scoop Whey Protein + ${calcForm.selectedGoal === 'lose' ? '40g Boiled Sundal (Chickpeas)' : '1 Ragi Malt (Unsweetened) + 1 Banana'}`,
           protein: `${m3Prot}g Protein`
         },
         {
-          slot: "Meal 4 • Light Dinner (9:15 PM)",
+          slot: 'Meal 4 • Light Dinner (9:15 PM)',
           items: `${chapatiCount} Chapati(s) or Ragi Mudde + ${dinnerChickenG}g Chicken Curry + Cucumber Kosambari`,
           protein: `${m4Prot}g Protein`
         }
       ];
-    } else if (isNonVeg && style === "hostel") {
+    } else if (isNonVeg) {
       meals = [
         {
-          slot: "Meal 1 • Quick PG/Hostel Breakfast (7:45 AM)",
+          slot: 'Meal 1 • Quick PG/Hostel Breakfast (7:45 AM)',
           items: `${oatsG}g Instant Oats + ${milkMl}ml Packet Milk + ${eggWhites + wholeEggs} Boiled Eggs (Kettle Prep, Zero Added Sugar)`,
           protein: `${m1Prot}g Protein`
         },
         {
-          slot: "Meal 2 • Mess / Canteen Lunch (1:00 PM)",
+          slot: 'Meal 2 • Mess / Canteen Lunch (1:00 PM)',
           items: `${riceG}g Mess Rice + 2 Bowls Dal + ${lunchChickenG}g Boiled/Tawa Chicken + Curd & Onion Salad`,
           protein: `${m2Prot}g Protein`
         },
         {
-          slot: "Meal 3 • Evening Dorm Snack (6:00 PM)",
-          items: `1 Scoop Whey Protein + ${calcForm.selectedGoal === "lose" ? "35g Roasted Peanuts/Chana" : "2 Brown Bread Slices + 15g Peanut Butter"}`,
+          slot: 'Meal 3 • Evening Dorm Snack (6:00 PM)',
+          items: `1 Scoop Whey Protein + ${calcForm.selectedGoal === 'lose' ? '35g Roasted Peanuts/Chana' : '2 Brown Bread Slices + 15g Peanut Butter'}`,
           protein: `${m3Prot}g Protein`
         },
         {
-          slot: "Meal 4 • Mess Dinner (9:00 PM)",
+          slot: 'Meal 4 • Mess Dinner (9:00 PM)',
           items: `${chapatiCount} Mess Chapati(s) + ${dinnerChickenG}g Egg/Chicken Bhurji + Dal & Salad`,
           protein: `${m4Prot}g Protein`
         }
       ];
-    } else if (!isNonVeg && style === "gym") {
+    } else if (style === 'gym') {
       meals = [
         {
-          slot: "Meal 1 • Morning Fuel (7:30 AM)",
-          items: `${oatsG}g Rolled Oats + ${milkMl}ml Milk + 1 Scoop Whey/Plant Protein + ${calcForm.selectedGoal === "lose" ? "10g Chia Seeds" : "1 Banana & 10 Almonds"} (Zero Sugar)`,
+          slot: 'Meal 1 • Morning Fuel (7:30 AM)',
+          items: `${oatsG}g Rolled Oats + ${milkMl}ml Milk + 1 Scoop Whey/Plant Protein + ${calcForm.selectedGoal === 'lose' ? '10g Chia Seeds' : '1 Banana & 10 Almonds'} (Zero Sugar)`,
           protein: `${m1Prot}g Protein`
         },
         {
-          slot: "Meal 2 • Campus Lunch (1:00 PM)",
+          slot: 'Meal 2 • Campus Lunch (1:00 PM)',
           items: `${riceG}g Cooked Rice + 1 Bowl Rajma/Chole + ${paneerG}g Low-Fat Paneer Bhurji + Sabzi & 150ml Curd`,
           protein: `${m2Prot}g Protein`
         },
         {
-          slot: "Meal 3 • Pre/Post-Gym Recovery (6:00 PM)",
-          items: `${soyaG}g Boiled & Spiced Soya Chunks + ${calcForm.selectedGoal === "lose" ? "30g Roasted Makhana + Green Tea" : "1 Whole Wheat Roti + 15g Peanut Butter"}`,
+          slot: 'Meal 3 • Pre/Post-Gym Recovery (6:00 PM)',
+          items: `${soyaG}g Boiled & Spiced Soya Chunks + ${calcForm.selectedGoal === 'lose' ? '30g Roasted Makhana + Green Tea' : '1 Whole Wheat Roti + 15g Peanut Butter'}`,
           protein: `${m3Prot}g Protein`
         },
         {
-          slot: "Meal 4 • Recovery Dinner (9:15 PM)",
+          slot: 'Meal 4 • Recovery Dinner (9:15 PM)',
           items: `${chapatiCount} Whole Wheat Chapati(s) + ${Math.round(paneerG * 0.8)}g Grilled Tofu/Paneer + Thick Moong Dal & Sautéed Veggies`,
           protein: `${m4Prot}g Protein`
         }
       ];
-    } else if (!isNonVeg && style === "south") {
+    } else if (style === 'south') {
       meals = [
         {
-          slot: "Meal 1 • South Indian Veg Breakfast (7:30 AM)",
-          items: `${calcForm.selectedGoal === "lose" ? "2 Idlis + Sambar" : "3 Idlis or 2 Dosas + Sambar"} + 1 Scoop Whey in ${milkMl}ml Milk (Zero Sugar)`,
+          slot: 'Meal 1 • South Indian Veg Breakfast (7:30 AM)',
+          items: `${calcForm.selectedGoal === 'lose' ? '2 Idlis + Sambar' : '3 Idlis or 2 Dosas + Sambar'} + 1 Scoop Whey in ${milkMl}ml Milk (Zero Sugar)`,
           protein: `${m1Prot}g Protein`
         },
         {
-          slot: "Meal 2 • Afternoon Veg Meals (1:00 PM)",
+          slot: 'Meal 2 • Afternoon Veg Meals (1:00 PM)',
           items: `${riceG}g Steamed Rice + Sambar + ${paneerG}g Paneer/Soya Kurma + Poriyal & 150ml Curd`,
           protein: `${m2Prot}g Protein`
         },
         {
-          slot: "Meal 3 • Evening Sundal & Fuel (6:00 PM)",
-          items: `${soyaG}g Masala Soya Chunks + ${calcForm.selectedGoal === "lose" ? "40g Boiled Chana Sundal" : "1 Banana + 10 Almonds"}`,
+          slot: 'Meal 3 • Evening Sundal & Fuel (6:00 PM)',
+          items: `${soyaG}g Masala Soya Chunks + ${calcForm.selectedGoal === 'lose' ? '40g Boiled Chana Sundal' : '1 Banana + 10 Almonds'}`,
           protein: `${m3Prot}g Protein`
         },
         {
-          slot: "Meal 4 • Light Veg Dinner (9:15 PM)",
+          slot: 'Meal 4 • Light Veg Dinner (9:15 PM)',
           items: `${chapatiCount} Chapati(s) or Ragi Mudde + 1 Bowl Thick Dal + ${Math.round(paneerG * 0.7)}g Tofu/Paneer Bhurji`,
           protein: `${m4Prot}g Protein`
         }
@@ -569,22 +574,22 @@ export default function App() {
     } else {
       meals = [
         {
-          slot: "Meal 1 • Quick PG/Hostel Veg Breakfast (7:45 AM)",
+          slot: 'Meal 1 • Quick PG/Hostel Veg Breakfast (7:45 AM)',
           items: `${oatsG}g Instant Oats + ${milkMl}ml Milk + 1 Scoop Whey + 10 Almonds (Zero Added Sugar)`,
           protein: `${m1Prot}g Protein`
         },
         {
-          slot: "Meal 2 • Mess Veg Lunch (1:00 PM)",
+          slot: 'Meal 2 • Mess Veg Lunch (1:00 PM)',
           items: `${riceG}g Mess Rice + 2 Bowls Dal/Rajma + ${paneerG}g Raw/Tawa Paneer + Curd & Salad`,
           protein: `${m2Prot}g Protein`
         },
         {
-          slot: "Meal 3 • Dorm Kettle Snack (6:00 PM)",
-          items: `${soyaG}g Kettle-Boiled Soya Chunks + ${calcForm.selectedGoal === "lose" ? "35g Roasted Chana" : "2 Brown Bread Slices + 15g Peanut Butter"}`,
+          slot: 'Meal 3 • Dorm Kettle Snack (6:00 PM)',
+          items: `${soyaG}g Kettle-Boiled Soya Chunks + ${calcForm.selectedGoal === 'lose' ? '35g Roasted Chana' : '2 Brown Bread Slices + 15g Peanut Butter'}`,
           protein: `${m3Prot}g Protein`
         },
         {
-          slot: "Meal 4 • Mess Veg Dinner (9:00 PM)",
+          slot: 'Meal 4 • Mess Veg Dinner (9:00 PM)',
           items: `${chapatiCount} Mess Chapati(s) + 1 Bowl Moong Dal + ${Math.round(paneerG * 0.75)}g Paneer/Tofu & Salad`,
           protein: `${m4Prot}g Protein`
         }
@@ -1274,6 +1279,7 @@ export default function App() {
                   {/* STUDENT-ONLY MODE SWITCHER */}
                   <div className={`p-2 rounded-2xl border flex flex-wrap items-center gap-2 ${surface}`}>
                     <button
+                      type="button"
                       onClick={() => setStudentViewMode('facilities')}
                       className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
                         studentViewMode === 'facilities'
@@ -1284,6 +1290,7 @@ export default function App() {
                       <Dumbbell className="w-4 h-4" /> Campus Gear, Gym & Courts
                     </button>
                     <button
+                      type="button"
                       onClick={() => setStudentViewMode('nutrition')}
                       className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
                         studentViewMode === 'nutrition'
@@ -1297,6 +1304,7 @@ export default function App() {
 
                   {studentViewMode === 'nutrition' ? (() => {
                     const plan = computeNutritionPlan();
+                    const mealsList = Array.isArray(plan?.meals) ? plan.meals : [];
                     return (
                       <div className="space-y-6">
                         <div className={`p-6 rounded-3xl border shadow-xs space-y-5 ${surface}`}>
@@ -1391,7 +1399,6 @@ export default function App() {
                             </div>
                           </div>
 
-                          {/* Explicit Calculate Calories Button */}
                           <div className="pt-1 flex flex-wrap items-center gap-3">
                             <button
                               type="button"
@@ -1399,7 +1406,7 @@ export default function App() {
                               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-extrabold hover:bg-emerald-700 shadow-md transition"
                             >
                               <Flame className="w-4 h-4" />
-                              {caloriesCalculated ? "Recalculate Calories" : "Calculate Calories"}
+                              {caloriesCalculated ? 'Recalculate Calories' : 'Calculate Calories'}
                             </button>
                             {!caloriesCalculated && (
                               <span className="text-xs text-slate-500">
@@ -1408,28 +1415,27 @@ export default function App() {
                             )}
                           </div>
 
-                          {/* Revealed ONLY after clicking Calculate Calories */}
                           {caloriesCalculated && (
                             <div className="space-y-5 pt-4 border-t border-slate-200/70 dark:border-slate-800">
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 {[
                                   {
-                                    id: "lose",
-                                    title: "Body Fat Loss (Cutting)",
+                                    id: 'lose',
+                                    title: 'Body Fat Loss (Cutting)',
                                     cal: plan.loseCal,
-                                    desc: "-450 kcal deficit • High protein to protect lean muscle"
+                                    desc: '-450 kcal deficit • High protein to protect lean muscle'
                                   },
                                   {
-                                    id: "maintain",
-                                    title: "Maintenance Calories (TDEE)",
+                                    id: 'maintain',
+                                    title: 'Maintenance Calories (TDEE)',
                                     cal: plan.maintenance,
-                                    desc: "Steady weight & peak campus sports performance"
+                                    desc: 'Steady weight & peak campus sports performance'
                                   },
                                   {
-                                    id: "gain",
-                                    title: "Body & Muscle Gain (Lean Bulk)",
+                                    id: 'gain',
+                                    title: 'Body & Muscle Gain (Lean Bulk)',
                                     cal: plan.gainCal,
-                                    desc: "+350 kcal surplus • Clean hypertrophy without excess fat"
+                                    desc: '+350 kcal surplus • Clean hypertrophy without excess fat'
                                   }
                                 ].map(card => {
                                   const selected = calcForm.selectedGoal === card.id;
@@ -1440,8 +1446,8 @@ export default function App() {
                                       onClick={() => setCalcForm({ ...calcForm, selectedGoal: card.id })}
                                       className={`text-left p-5 rounded-2xl border-2 transition ${
                                         selected
-                                          ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
-                                          : "border-slate-200/70 dark:border-slate-800 hover:border-emerald-500/50"
+                                          ? 'border-emerald-500 bg-emerald-500/10 shadow-sm'
+                                          : 'border-slate-200/70 dark:border-slate-800 hover:border-emerald-500/50'
                                       }`}
                                     >
                                       <div className="flex items-center justify-between">
@@ -1461,7 +1467,7 @@ export default function App() {
                                 <div>
                                   <p className="text-xs font-bold uppercase text-slate-500">Selected Goal Target</p>
                                   <p className="text-base font-black">
-                                    {plan.activeCalories} kcal/day • {calcForm.dietType === "nonveg" ? "Non-Veg" : "Pure Veg"} Target
+                                    {plan.activeCalories} kcal/day • {calcForm.dietType === 'nonveg' ? 'Non-Veg' : 'Pure Veg'} Target
                                   </p>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
@@ -1477,25 +1483,24 @@ export default function App() {
                                 </div>
                               </div>
 
-                              {/* Meal Style Selector + Explicit Suggest Indian Diet Button */}
                               <div className="space-y-3 pt-2">
                                 <label className="block text-xs font-bold text-slate-500">
                                   Step 2: Choose Indian Meal Style & Generate Diet Plan
                                 </label>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                   {[
-                                    { id: "gym", label: "High-Protein Gym Prep (Oats, Rice, Chicken/Paneer)" },
-                                    { id: "south", label: "South Indian Tiffin & Meals (Idli/Dosa, Sambar, Sundal)" },
-                                    { id: "hostel", label: "Hostel / PG Quick Budget (Kettle Oats, Mess Dal, Soya/Eggs)" }
+                                    { id: 'gym', label: 'High-Protein Gym Prep (Oats, Rice, Chicken/Paneer)' },
+                                    { id: 'south', label: 'South Indian Tiffin & Meals (Idli/Dosa, Sambar, Sundal)' },
+                                    { id: 'hostel', label: 'Hostel / PG Quick Budget (Kettle Oats, Mess Dal, Soya/Eggs)' }
                                   ].map(opt => (
                                     <button
                                       key={opt.id}
                                       type="button"
                                       onClick={() => setCalcForm({ ...calcForm, mealStyle: opt.id })}
                                       className={`px-3 py-2.5 rounded-xl border text-xs font-bold text-left transition ${
-                                        (calcForm.mealStyle || "gym") === opt.id
-                                          ? "border-blue-500 bg-blue-500/15 text-blue-600"
-                                          : "border-slate-200/70 dark:border-slate-800 text-slate-500 hover:border-blue-500/40"
+                                        (calcForm.mealStyle || 'gym') === opt.id
+                                          ? 'border-blue-500 bg-blue-500/15 text-blue-600'
+                                          : 'border-slate-200/70 dark:border-slate-800 text-slate-500 hover:border-blue-500/40'
                                       }`}
                                     >
                                       {opt.label}
@@ -1510,7 +1515,7 @@ export default function App() {
                                     className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-extrabold hover:opacity-95 shadow-md transition"
                                   >
                                     <Utensils className="w-4 h-4" />
-                                    {dietSuggested ? "Refresh Suggested Indian Diet" : "Suggest Indian Diet Plan"}
+                                    {dietSuggested ? 'Refresh Suggested Indian Diet' : 'Suggest Indian Diet Plan'}
                                   </button>
                                 </div>
                               </div>
@@ -1518,7 +1523,6 @@ export default function App() {
                           )}
                         </div>
 
-                        {/* Revealed ONLY after clicking Suggest Indian Diet Plan */}
                         {caloriesCalculated && dietSuggested && (
                           <div className="space-y-3">
                             <div className="flex items-center justify-between px-1">
@@ -1527,7 +1531,7 @@ export default function App() {
                               </h4>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              {plan.meals.map((m, idx) => (
+                              {mealsList.map((m, idx) => (
                                 <div key={idx} className={`p-5 rounded-2xl border shadow-xs space-y-2 ${surface}`}>
                                   <div className="flex items-center justify-between gap-2">
                                     <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-600">
