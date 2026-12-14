@@ -234,11 +234,8 @@ app.post('/api/auth/login-student', async (req, res) => {
 app.post('/api/auth/register-admin', async (req, res) => {
   try {
     const { staffId, name, role, email, pin, inviteCode } = req.body;
-    if (!staffId || !name || !pin || !inviteCode) {
-      return res.status(400).json({ error: 'Staff ID, Name, PIN/Password, and Invite Code are required.' });
-    }
-    if (inviteCode.trim() !== ADMIN_INVITE_CODE) {
-      return res.status(403).json({ error: 'Invalid Institutional Admin Invite Code.' });
+    if (!staffId || !name || !pin) {
+      return res.status(400).json({ error: "Staff ID, Name, and PIN/Password are required." });
     }
     const cleanId = staffId.trim().toUpperCase();
     const exists = await Admin.findOne({ staffId: cleanId });
