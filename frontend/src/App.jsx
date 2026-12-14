@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   Clock,
   ShieldCheck,
-  Users,
   CheckCircle2,
   AlertTriangle,
   Database,
@@ -83,6 +82,7 @@ export default function App() {
 
   const [authSubMode, setAuthSubMode] = useState('login');
   const [adminSubMode, setAdminSubMode] = useState('login');
+  const [studentViewMode, setStudentViewMode] = useState('facilities');
 
   const [students, setStudents] = useState([]);
   const [publicResources, setPublicResources] = useState([]);
@@ -106,6 +106,16 @@ export default function App() {
     password: ''
   });
 
+  const [calcForm, setCalcForm] = useState({
+    gender: 'male',
+    age: 21,
+    heightCm: 175,
+    weightKg: 64,
+    activity: '1.55',
+    dietType: 'nonveg',
+    selectedGoal: 'gain'
+  });
+
   const [adminLoginForm, setAdminLoginForm] = useState({ staffId: 'DESK-01', pin: '1234' });
   const [regAdmin, setRegAdmin] = useState({
     staffId: '',
@@ -121,34 +131,14 @@ export default function App() {
   const [returnConditions, setReturnConditions] = useState({});
   const [returnNotes, setReturnNotes] = useState({});
   const [newAsset, setNewAsset] = useState({
-    code: "",
-    name: "",
-    category: "Sports Gear",
+    code: '',
+    name: '',
+    category: 'Sports Gear',
     requiredPlayers: 1,
-    condition: "Mint",
-    notes: ""
+    condition: 'Mint',
+    notes: ''
   });
-  const [adminCategoryFilter, setAdminCategoryFilter] = useState("ALL");
-  const [studentViewMode, setStudentViewMode] = useState("facilities");
-  const [calcForm, setCalcForm] = useState({
-    gender: "male",
-    age: 21,
-    heightCm: 175,
-    weightKg: 64,
-    activity: "1.55",
-    dietType: "nonveg",
-    selectedGoal: "gain"
-  });
-  const [studentViewMode, setStudentViewMode] = useState("facilities"); // facilities | nutrition
-  const [calcForm, setCalcForm] = useState({
-    gender: "male",
-    age: 21,
-    heightCm: 175,
-    weightKg: 64,
-    activity: "1.55",
-    dietType: "nonveg",
-    selectedGoal: "gain" // maintain | gain | lose
-  });
+  const [adminCategoryFilter, setAdminCategoryFilter] = useState('ALL');
 
   const [toast, setToast] = useState(null);
   const [backendOffline, setBackendOffline] = useState(false);
@@ -242,6 +232,9 @@ export default function App() {
     const data = await res.json();
     if (!res.ok) return notify('error', data.error);
     setStudentUser(data.student);
+    if (data.student?.fitnessPlan) {
+      setCalcForm(prev => ({ ...prev, ...data.student.fitnessPlan }));
+    }
     notify('success', data.message);
     loadAll();
   };
@@ -369,7 +362,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) return notify('error', data.error);
-    setNewAsset({ code: "", name: "", category: "Sports Gear", requiredPlayers: 1, condition: "Mint", notes: "" });
+    setNewAsset({ code: '', name: '', category: 'Sports Gear', requiredPlayers: 1, condition: 'Mint', notes: '' });
     notify('success', data.message);
     loadAll();
   };
@@ -377,13 +370,13 @@ export default function App() {
   const handleDeleteResource = async (resourceCode, resourceName) => {
     if (!window.confirm(`Remove ${resourceName} (${resourceCode}) from live campus inventory?`)) return;
     const res = await fetch(`${API}/attendant/resource/${resourceCode}`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ adminActor: adminUser?.staffId || "DESK-01" })
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminActor: adminUser?.staffId || 'DESK-01' })
     });
     const data = await res.json();
-    if (!res.ok) return notify("error", data.error);
-    notify("success", data.message);
+    if (!res.ok) return notify('error', data.error);
+    notify('success', data.message);
     loadAll();
   };
 
@@ -399,14 +392,14 @@ export default function App() {
     loadAll();
   };
 
-    const computeNutritionPlan = () => {
+  const computeNutritionPlan = () => {
     const w = Number(calcForm.weightKg) || 64;
     const h = Number(calcForm.heightCm) || 175;
     const a = Number(calcForm.age) || 21;
     const mult = Number(calcForm.activity) || 1.55;
 
     const bmr =
-      calcForm.gender === "male"
+      calcForm.gender === 'male'
         ? 10 * w + 6.25 * h - 5 * a + 5
         : 10 * w + 6.25 * h - 5 * a - 161;
 
@@ -415,14 +408,14 @@ export default function App() {
     const loseCal = Math.max(1300, maintenance - 450);
 
     const activeCalories =
-      calcForm.selectedGoal === "gain"
+      calcForm.selectedGoal === 'gain'
         ? gainCal
-        : calcForm.selectedGoal === "lose"
+        : calcForm.selectedGoal === 'lose'
         ? loseCal
         : maintenance;
 
     const proteinGrams =
-      calcForm.selectedGoal === "lose"
+      calcForm.selectedGoal === 'lose'
         ? Math.round(w * 2.1)
         : Math.round(w * 1.9);
     const fatGrams = Math.round((activeCalories * 0.25) / 9);
@@ -431,84 +424,84 @@ export default function App() {
       Math.round((activeCalories - proteinGrams * 4 - fatGrams * 9) / 4)
     );
 
-    const isGain = calcForm.selectedGoal === "gain";
-    const isLose = calcForm.selectedGoal === "lose";
+    const isGain = calcForm.selectedGoal === 'gain';
+    const isLose = calcForm.selectedGoal === 'lose';
 
     const nonVegMeals = [
       {
-        slot: "Meal 1 • Morning Fuel (7:30 AM)",
+        slot: 'Meal 1 • Morning Fuel (7:30 AM)',
         items: isGain
-          ? "60g Rolled Oats + 250ml Toned Milk + 1 Banana + 4 Boiled Egg Whites & 2 Whole Eggs (Zero Added Sugar)"
+          ? '60g Rolled Oats + 250ml Toned Milk + 1 Banana + 4 Boiled Egg Whites & 2 Whole Eggs (Zero Added Sugar)'
           : isLose
-          ? "45g Rolled Oats in Water/Skim Milk + 4 Boiled Egg Whites + 1 Whole Egg + Green Tea (Zero Sugar)"
-          : "50g Rolled Oats + 200ml Milk + 3 Boiled Eggs + 1 Apple (Zero Added Sugar)",
-        protein: isGain ? "32g Protein" : isLose ? "26g Protein" : "27g Protein"
+          ? '45g Rolled Oats in Water/Skim Milk + 4 Boiled Egg Whites + 1 Whole Egg + Green Tea (Zero Sugar)'
+          : '50g Rolled Oats + 200ml Milk + 3 Boiled Eggs + 1 Apple (Zero Added Sugar)',
+        protein: isGain ? '32g Protein' : isLose ? '26g Protein' : '27g Protein'
       },
       {
-        slot: "Meal 2 • Campus Lunch (1:00 PM)",
+        slot: 'Meal 2 • Campus Lunch (1:00 PM)',
         items: isGain
-          ? "200g Cooked White/Brown Rice + 1 Bowl Thick Dal + 150g Grilled Chicken Breast + Mixed Sabzi & Cucumber Salad"
+          ? '200g Cooked White/Brown Rice + 1 Bowl Thick Dal + 150g Grilled Chicken Breast + Mixed Sabzi & Cucumber Salad'
           : isLose
-          ? "120g Cooked Rice or 2 Phulkas + 1 Bowl Dal + 150g Tandoori/Boiled Chicken Breast + Large Salad"
-          : "160g Cooked Rice + 1 Bowl Dal + 130g Chicken Curry (Low Oil) + Sabzi & Salad",
-        protein: isGain ? "48g Protein" : isLose ? "45g Protein" : "42g Protein"
+          ? '120g Cooked Rice or 2 Phulkas + 1 Bowl Dal + 150g Tandoori/Boiled Chicken Breast + Large Salad'
+          : '160g Cooked Rice + 1 Bowl Dal + 130g Chicken Curry (Low Oil) + Sabzi & Salad',
+        protein: isGain ? '48g Protein' : isLose ? '45g Protein' : '42g Protein'
       },
       {
-        slot: "Meal 3 • Pre/Post-Gym Recovery (6:00 PM)",
+        slot: 'Meal 3 • Pre/Post-Gym Recovery (6:00 PM)',
         items: isGain
-          ? "1 Scoop Whey Protein in Water/Milk + 2 Whole Wheat Chapatis + 100g Chicken Breast + Peanut Butter (1 tbsp)"
+          ? '1 Scoop Whey Protein in Water/Milk + 2 Whole Wheat Chapatis + 100g Chicken Breast + Peanut Butter (1 tbsp)'
           : isLose
-          ? "1 Scoop Whey Protein in Cold Water + 100g Grilled Chicken / Roasted Chana + Black Coffee"
-          : "1 Scoop Whey Protein in Water + 1 Banana + Handful of Almonds",
-        protein: isGain ? "52g Protein" : isLose ? "42g Protein" : "28g Protein"
+          ? '1 Scoop Whey Protein in Cold Water + 100g Grilled Chicken / Roasted Chana + Black Coffee'
+          : '1 Scoop Whey Protein in Water + 1 Banana + Handful of Almonds',
+        protein: isGain ? '52g Protein' : isLose ? '42g Protein' : '28g Protein'
       },
       {
-        slot: "Meal 4 • Light Dinner (9:15 PM)",
+        slot: 'Meal 4 • Light Dinner (9:15 PM)',
         items: isGain
-          ? "3 Whole Wheat Chapatis + 100g Chicken/Egg Bhurji + Stir-Fried Veggies + 150ml Curd"
+          ? '3 Whole Wheat Chapatis + 100g Chicken/Egg Bhurji + Stir-Fried Veggies + 150ml Curd'
           : isLose
-          ? "1–2 Whole Wheat Chapatis + 120g Grilled Chicken / 3 Egg Whites + Sautéed Greens"
-          : "2 Whole Wheat Chapatis + 100g Chicken / Dal + Sabzi & Buttermilk",
-        protein: isGain ? "34g Protein" : isLose ? "32g Protein" : "28g Protein"
+          ? '1–2 Whole Wheat Chapatis + 120g Grilled Chicken / 3 Egg Whites + Sautéed Greens'
+          : '2 Whole Wheat Chapatis + 100g Chicken / Dal + Sabzi & Buttermilk',
+        protein: isGain ? '34g Protein' : isLose ? '32g Protein' : '28g Protein'
       }
     ];
 
     const vegMeals = [
       {
-        slot: "Meal 1 • Morning Fuel (7:30 AM)",
+        slot: 'Meal 1 • Morning Fuel (7:30 AM)',
         items: isGain
-          ? "65g Rolled Oats + 300ml Milk + 1 Scoop Whey/Plant Protein + 1 Banana + 10 Almonds (Zero Added Sugar)"
+          ? '65g Rolled Oats + 300ml Milk + 1 Scoop Whey/Plant Protein + 1 Banana + 10 Almonds (Zero Added Sugar)'
           : isLose
-          ? "45g Rolled Oats + 1 Scoop Whey in Water + 150g Low-Fat Curd + Chia Seeds (Zero Sugar)"
-          : "50g Rolled Oats + 250ml Milk + 1 Scoop Whey + 1 Seasonal Fruit (Zero Added Sugar)",
-        protein: isGain ? "38g Protein" : isLose ? "32g Protein" : "34g Protein"
+          ? '45g Rolled Oats + 1 Scoop Whey in Water + 150g Low-Fat Curd + Chia Seeds (Zero Sugar)'
+          : '50g Rolled Oats + 250ml Milk + 1 Scoop Whey + 1 Seasonal Fruit (Zero Added Sugar)',
+        protein: isGain ? '38g Protein' : isLose ? '32g Protein' : '34g Protein'
       },
       {
-        slot: "Meal 2 • Campus Lunch (1:00 PM)",
+        slot: 'Meal 2 • Campus Lunch (1:00 PM)',
         items: isGain
-          ? "200g Cooked Rice + 1 Bowl Rajma/Chole + 120g Low-Fat Paneer Bhurji + Mixed Sabzi & Curd"
+          ? '200g Cooked Rice + 1 Bowl Rajma/Chole + 120g Low-Fat Paneer Bhurji + Mixed Sabzi & Curd'
           : isLose
-          ? "2 Multigrain Chapatis + 1 Bowl Dal Tadka + 100g Grilled Paneer/Tofu + Cucumber & Carrot Salad"
-          : "150g Cooked Rice + 1 Bowl Dal + 100g Paneer Sabzi + 1 Cup Curd",
-        protein: isGain ? "38g Protein" : isLose ? "32g Protein" : "30g Protein"
+          ? '2 Multigrain Chapatis + 1 Bowl Dal Tadka + 100g Grilled Paneer/Tofu + Cucumber & Carrot Salad'
+          : '150g Cooked Rice + 1 Bowl Dal + 100g Paneer Sabzi + 1 Cup Curd',
+        protein: isGain ? '38g Protein' : isLose ? '32g Protein' : '30g Protein'
       },
       {
-        slot: "Meal 3 • Pre/Post-Gym Recovery (6:00 PM)",
+        slot: 'Meal 3 • Pre/Post-Gym Recovery (6:00 PM)',
         items: isGain
-          ? "50g Soya Chunks Stir-Fry + 2 Whole Wheat Chapatis + 1 Banana"
+          ? '50g Soya Chunks Stir-Fry + 2 Whole Wheat Chapatis + 1 Banana'
           : isLose
-          ? "45g Boiled & Spiced Soya Chunks + 40g Roasted Makhana/Chana + Green Tea"
-          : "45g Soya Chunks Pulao / Bhurji + 1 Glass Buttermilk",
-        protein: isGain ? "32g Protein" : isLose ? "28g Protein" : "26g Protein"
+          ? '45g Boiled & Spiced Soya Chunks + 40g Roasted Makhana/Chana + Green Tea'
+          : '45g Soya Chunks Pulao / Bhurji + 1 Glass Buttermilk',
+        protein: isGain ? '32g Protein' : isLose ? '28g Protein' : '26g Protein'
       },
       {
-        slot: "Meal 4 • Light Dinner (9:15 PM)",
+        slot: 'Meal 4 • Light Dinner (9:15 PM)',
         items: isGain
-          ? "3 Whole Wheat Chapatis + 100g Paneer/Tofu + Thick Moong Dal + Sautéed Veggies"
+          ? '3 Whole Wheat Chapatis + 100g Paneer/Tofu + Thick Moong Dal + Sautéed Veggies'
           : isLose
-          ? "1–2 Whole Wheat Chapatis + 100g Grilled Tofu/Paneer + Clear Veggie Soup"
-          : "2 Whole Wheat Chapatis + 1 Bowl Moong Dal + Sabzi & Salad",
-        protein: isGain ? "30g Protein" : isLose ? "25g Protein" : "24g Protein"
+          ? '1–2 Whole Wheat Chapatis + 100g Grilled Tofu/Paneer + Clear Veggie Soup'
+          : '2 Whole Wheat Chapatis + 1 Bowl Moong Dal + Sabzi & Salad',
+        protein: isGain ? '30g Protein' : isLose ? '25g Protein' : '24g Protein'
       }
     ];
 
@@ -520,15 +513,15 @@ export default function App() {
       proteinGrams,
       carbGrams,
       fatGrams,
-      meals: calcForm.dietType === "nonveg" ? nonVegMeals : vegMeals
+      meals: calcForm.dietType === 'nonveg' ? nonVegMeals : vegMeals
     };
   };
 
   const handleSaveFitnessPlan = async () => {
     const plan = computeNutritionPlan();
     const res = await fetch(`${API}/student/fitness-plan`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         usn: studentUser.usn,
         fitnessPlan: {
@@ -543,158 +536,9 @@ export default function App() {
       })
     });
     const data = await res.json();
-    if (!res.ok) return notify("error", data.error);
+    if (!res.ok) return notify('error', data.error);
     setStudentUser(data.student);
-    notify("success", data.message);
-  };
-
-    const computeNutritionPlan = () => {
-    const w = Number(calcForm.weightKg) || 64;
-    const h = Number(calcForm.heightCm) || 175;
-    const a = Number(calcForm.age) || 21;
-    const mult = Number(calcForm.activity) || 1.55;
-
-    const bmr =
-      calcForm.gender === "male"
-        ? 10 * w + 6.25 * h - 5 * a + 5
-        : 10 * w + 6.25 * h - 5 * a - 161;
-
-    const maintenance = Math.round(bmr * mult);
-    const gainCal = maintenance + 350;
-    const loseCal = Math.max(1300, maintenance - 450);
-
-    const activeCalories =
-      calcForm.selectedGoal === "gain"
-        ? gainCal
-        : calcForm.selectedGoal === "lose"
-        ? loseCal
-        : maintenance;
-
-    const proteinGrams =
-      calcForm.selectedGoal === "lose"
-        ? Math.round(w * 2.1)
-        : Math.round(w * 1.9);
-    const fatGrams = Math.round((activeCalories * 0.25) / 9);
-    const carbGrams = Math.max(
-      50,
-      Math.round((activeCalories - proteinGrams * 4 - fatGrams * 9) / 4)
-    );
-
-    const isGain = calcForm.selectedGoal === "gain";
-    const isLose = calcForm.selectedGoal === "lose";
-
-    const nonVegMeals = [
-      {
-        slot: "Meal 1 • Morning Fuel (7:30 AM)",
-        items: isGain
-          ? "60g Rolled Oats + 250ml Toned Milk + 1 Banana + 4 Boiled Egg Whites & 2 Whole Eggs (Zero Added Sugar)"
-          : isLose
-          ? "45g Rolled Oats in Water/Skim Milk + 4 Boiled Egg Whites + 1 Whole Egg + Green Tea (Zero Sugar)"
-          : "50g Rolled Oats + 200ml Milk + 3 Boiled Eggs + 1 Apple (Zero Added Sugar)",
-        protein: isGain ? "32g Protein" : isLose ? "26g Protein" : "27g Protein"
-      },
-      {
-        slot: "Meal 2 • Campus Lunch (1:00 PM)",
-        items: isGain
-          ? "200g Cooked White/Brown Rice + 1 Bowl Thick Dal + 150g Grilled Chicken Breast + Mixed Sabzi & Cucumber Salad"
-          : isLose
-          ? "120g Cooked Rice or 2 Phulkas + 1 Bowl Dal + 150g Tandoori/Boiled Chicken Breast + Large Salad"
-          : "160g Cooked Rice + 1 Bowl Dal + 130g Chicken Curry (Low Oil) + Sabzi & Salad",
-        protein: isGain ? "48g Protein" : isLose ? "45g Protein" : "42g Protein"
-      },
-      {
-        slot: "Meal 3 • Pre/Post-Gym Recovery (6:00 PM)",
-        items: isGain
-          ? "1 Scoop Whey Protein in Water/Milk + 2 Whole Wheat Chapatis + 100g Chicken Breast + Peanut Butter (1 tbsp)"
-          : isLose
-          ? "1 Scoop Whey Protein in Cold Water + 100g Grilled Chicken / Roasted Chana + Black Coffee"
-          : "1 Scoop Whey Protein in Water + 1 Banana + Handful of Almonds",
-        protein: isGain ? "52g Protein" : isLose ? "42g Protein" : "28g Protein"
-      },
-      {
-        slot: "Meal 4 • Light Dinner (9:15 PM)",
-        items: isGain
-          ? "3 Whole Wheat Chapatis + 100g Chicken/Egg Bhurji + Stir-Fried Veggies + 150ml Curd"
-          : isLose
-          ? "1–2 Whole Wheat Chapatis + 120g Grilled Chicken / 3 Egg Whites + Sautéed Greens"
-          : "2 Whole Wheat Chapatis + 100g Chicken / Dal + Sabzi & Buttermilk",
-        protein: isGain ? "34g Protein" : isLose ? "32g Protein" : "28g Protein"
-      }
-    ];
-
-    const vegMeals = [
-      {
-        slot: "Meal 1 • Morning Fuel (7:30 AM)",
-        items: isGain
-          ? "65g Rolled Oats + 300ml Milk + 1 Scoop Whey/Plant Protein + 1 Banana + 10 Almonds (Zero Added Sugar)"
-          : isLose
-          ? "45g Rolled Oats + 1 Scoop Whey in Water + 150g Low-Fat Curd + Chia Seeds (Zero Sugar)"
-          : "50g Rolled Oats + 250ml Milk + 1 Scoop Whey + 1 Seasonal Fruit (Zero Added Sugar)",
-        protein: isGain ? "38g Protein" : isLose ? "32g Protein" : "34g Protein"
-      },
-      {
-        slot: "Meal 2 • Campus Lunch (1:00 PM)",
-        items: isGain
-          ? "200g Cooked Rice + 1 Bowl Rajma/Chole + 120g Low-Fat Paneer Bhurji + Mixed Sabzi & Curd"
-          : isLose
-          ? "2 Multigrain Chapatis + 1 Bowl Dal Tadka + 100g Grilled Paneer/Tofu + Cucumber & Carrot Salad"
-          : "150g Cooked Rice + 1 Bowl Dal + 100g Paneer Sabzi + 1 Cup Curd",
-        protein: isGain ? "38g Protein" : isLose ? "32g Protein" : "30g Protein"
-      },
-      {
-        slot: "Meal 3 • Pre/Post-Gym Recovery (6:00 PM)",
-        items: isGain
-          ? "50g Soya Chunks Stir-Fry + 2 Whole Wheat Chapatis + 1 Banana"
-          : isLose
-          ? "45g Boiled & Spiced Soya Chunks + 40g Roasted Makhana/Chana + Green Tea"
-          : "45g Soya Chunks Pulao / Bhurji + 1 Glass Buttermilk",
-        protein: isGain ? "32g Protein" : isLose ? "28g Protein" : "26g Protein"
-      },
-      {
-        slot: "Meal 4 • Light Dinner (9:15 PM)",
-        items: isGain
-          ? "3 Whole Wheat Chapatis + 100g Paneer/Tofu + Thick Moong Dal + Sautéed Veggies"
-          : isLose
-          ? "1–2 Whole Wheat Chapatis + 100g Grilled Tofu/Paneer + Clear Veggie Soup"
-          : "2 Whole Wheat Chapatis + 1 Bowl Moong Dal + Sabzi & Salad",
-        protein: isGain ? "30g Protein" : isLose ? "25g Protein" : "24g Protein"
-      }
-    ];
-
-    return {
-      maintenance,
-      gainCal,
-      loseCal,
-      activeCalories,
-      proteinGrams,
-      carbGrams,
-      fatGrams,
-      meals: calcForm.dietType === "nonveg" ? nonVegMeals : vegMeals
-    };
-  };
-
-  const handleSaveFitnessPlan = async () => {
-    const plan = computeNutritionPlan();
-    const res = await fetch(`${API}/student/fitness-plan`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        usn: studentUser.usn,
-        fitnessPlan: {
-          ...calcForm,
-          maintenance: plan.maintenance,
-          gainCal: plan.gainCal,
-          loseCal: plan.loseCal,
-          activeCalories: plan.activeCalories,
-          proteinGrams: plan.proteinGrams,
-          updatedAt: new Date().toISOString()
-        }
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) return notify("error", data.error);
-    setStudentUser(data.student);
-    notify("success", data.message);
+    notify('success', data.message);
   };
 
   const gearList = publicResources.filter(r => r.category === 'Sports Gear');
@@ -726,7 +570,6 @@ export default function App() {
 
   return (
     <div className={`min-h-screen flex ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-100/70 text-slate-900'}`}>
-      {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -734,14 +577,13 @@ export default function App() {
         />
       )}
 
-      {/* ==================== PERSISTENT SIDEBAR ==================== */}
+      {/* SIDEBAR */}
       <aside
         className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 bg-slate-950 text-slate-200 border-r border-slate-800/80 flex flex-col justify-between transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         <div className="p-5 space-y-6 overflow-y-auto">
-          {/* Brand Logo */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-600 to-cyan-500 text-white font-black text-lg flex items-center justify-center shadow-lg shadow-blue-600/30">
@@ -761,14 +603,13 @@ export default function App() {
             </button>
           </div>
 
-          {/* Main Navigation */}
           <div className="space-y-1">
             <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
               Workspace Navigation
             </p>
             {[
               { id: 'home', label: 'Command Dashboard', icon: LayoutDashboard },
-              { id: 'student', label: 'Student Portal & Signup', icon: GraduationCap, badge: studentUser ? studentUser.usn : null },
+              { id: 'student', label: 'Student Portal & Diet', icon: GraduationCap, badge: studentUser ? studentUser.usn : null },
               { id: 'attendant', label: 'Sports Admin Desk', icon: ShieldCheck, badge: adminUser ? 'ACTIVE' : null },
               { id: 'analytics', label: 'Analytics & Trust Board', icon: BarChart3 }
             ].map(item => {
@@ -801,7 +642,6 @@ export default function App() {
             })}
           </div>
 
-          {/* Quick Facility Filters */}
           <div className="space-y-1 pt-2 border-t border-slate-800/80">
             <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
               Campus Facilities ({publicResources.length})
@@ -841,7 +681,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Bottom System Status & Theme Switch */}
         <div className="p-4 border-t border-slate-800/80 space-y-3 bg-slate-950">
           <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -866,9 +705,8 @@ export default function App() {
         </div>
       </aside>
 
-      {/* ==================== MAIN CONTENT AREA ==================== */}
+      {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Action Bar */}
         <header
           className={`sticky top-0 z-30 border-b backdrop-blur-md px-4 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 ${
             darkMode ? 'bg-slate-950/85 border-slate-800' : 'bg-white/85 border-slate-200'
@@ -941,10 +779,9 @@ export default function App() {
             </div>
           )}
 
-          {/* ==================== HOME / COMMAND DASHBOARD ==================== */}
+          {/* HOME TAB */}
           {tab === 'home' && (
             <div className="space-y-6">
-              {/* Hero Banner */}
               <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-7 md:p-10 shadow-xl">
                 <div className="relative z-10 max-w-3xl space-y-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-cyan-300">
@@ -955,7 +792,7 @@ export default function App() {
                     Zero Hoarding. Instant OTP Handover. 100-Point Fairness Trust.
                   </h2>
                   <p className="text-slate-300 text-sm md:text-base leading-relaxed">
-                    Browse 34 live sports kits, gym workout stations, and floodlit courts. Register your USN, claim a 45-minute slot, unlock 4-player court quorums, or join automated FIFO waitlists.
+                    Browse 34 live sports kits, gym workout stations, and floodlit courts. Register your USN, claim a 45-minute slot, unlock 4-player court quorums, or use the Student Calorie & Indian Diet Planner.
                   </p>
 
                   <div className="flex flex-wrap gap-3 pt-2">
@@ -982,7 +819,6 @@ export default function App() {
                 </div>
               </section>
 
-              {/* 4 KPI Stat Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className={`p-5 rounded-2xl border shadow-xs ${surface}`}>
                   <div className="flex items-center justify-between">
@@ -1031,7 +867,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Search & Category Filter Bar + Live Live-Board Grid */}
               <div className="space-y-4">
                 <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${surface}`}>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1131,7 +966,7 @@ export default function App() {
             </div>
           )}
 
-          {/* ==================== STUDENT PORTAL (LOGIN + REGISTER + DASHBOARD) ==================== */}
+          {/* STUDENT PORTAL */}
           {tab === 'student' && (
             <div className="space-y-6">
               {!studentUser ? (
@@ -1259,13 +1094,13 @@ export default function App() {
                           className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
                         >
                           <option>1st Sem</option>
-                        <option>2nd Sem</option>
-                        <option>3rd Sem</option>
-                        <option>4th Sem</option>
-                        <option>5th Sem</option>
-                        <option>6th Sem</option>
-                        <option>7th Sem</option>
-                        <option>8th Sem</option>
+                          <option>2nd Sem</option>
+                          <option>3rd Sem</option>
+                          <option>4th Sem</option>
+                          <option>5th Sem</option>
+                          <option>6th Sem</option>
+                          <option>7th Sem</option>
+                          <option>8th Sem</option>
                         </select>
                       </div>
                       <div>
@@ -1350,237 +1185,31 @@ export default function App() {
                     </div>
                   </div>
 
-                                    {/* Student-Exclusive Sub-Navigation */}
+                  {/* STUDENT-ONLY MODE SWITCHER */}
                   <div className={`p-2 rounded-2xl border flex flex-wrap items-center gap-2 ${surface}`}>
                     <button
-                      onClick={() => setStudentViewMode("facilities")}
+                      onClick={() => setStudentViewMode('facilities')}
                       className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
-                        studentViewMode === "facilities"
-                          ? "bg-blue-600 text-white shadow-xs"
-                          : "text-slate-500 hover:bg-slate-500/10"
+                        studentViewMode === 'facilities'
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'text-slate-500 hover:bg-slate-500/10'
                       }`}
                     >
                       <Dumbbell className="w-4 h-4" /> Campus Gear, Gym & Courts
                     </button>
                     <button
-                      onClick={() => setStudentViewMode("nutrition")}
+                      onClick={() => setStudentViewMode('nutrition')}
                       className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
-                        studentViewMode === "nutrition"
-                          ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs"
-                          : "text-slate-500 hover:bg-slate-500/10"
+                        studentViewMode === 'nutrition'
+                          ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs'
+                          : 'text-slate-500 hover:bg-slate-500/10'
                       }`}
                     >
                       <Flame className="w-4 h-4" /> Calorie & Indian Diet Planner (Student Only)
                     </button>
                   </div>
 
-                  {studentViewMode === "nutrition" ? (() => {
-                    const plan = computeNutritionPlan();
-                    return (
-                      <div className="space-y-6">
-                        <div className={`p-6 rounded-3xl border shadow-xs space-y-5 ${surface}`}>
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4">
-                            <div>
-                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-500">
-                                Student-Exclusive Fitness & Nutrition Engine
-                              </span>
-                              <h3 className="text-lg font-black">
-                                Maintenance, Muscle Gain & Fat Loss Calorie Calculator
-                              </h3>
-                            </div>
-                            <button
-                              onClick={handleSaveFitnessPlan}
-                              className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-xs"
-                            >
-                              Save Plan to My USN Profile
-                            </button>
-                          </div>
-
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                            <div>
-                              <label className="block text-xs font-bold text-slate-500 mb-1">Gender</label>
-                              <select
-                                value={calcForm.gender}
-                                onChange={e => setCalcForm({ ...calcForm, gender: e.target.value })}
-                                className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
-                              >
-                                <option value="male">Male</option>
-                                <option value="female">Female</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-500 mb-1">Age (yrs)</label>
-                              <input
-                                type="number"
-                                min={16}
-                                max={50}
-                                value={calcForm.age}
-                                onChange={e => setCalcForm({ ...calcForm, age: e.target.value })}
-                                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-500 mb-1">Height (cm)</label>
-                              <input
-                                type="number"
-                                min={130}
-                                max={220}
-                                value={calcForm.heightCm}
-                                onChange={e => setCalcForm({ ...calcForm, heightCm: e.target.value })}
-                                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-500 mb-1">Weight (kg)</label>
-                              <input
-                                type="number"
-                                min={35}
-                                max={160}
-                                value={calcForm.weightKg}
-                                onChange={e => setCalcForm({ ...calcForm, weightKg: e.target.value })}
-                                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-500 mb-1">Activity Level</label>
-                              <select
-                                value={calcForm.activity}
-                                onChange={e => setCalcForm({ ...calcForm, activity: e.target.value })}
-                                className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
-                              >
-                                <option value="1.2">Sedentary (Desk/Classes)</option>
-                                <option value="1.375">Light (1–3x Gym/Sports)</option>
-                                <option value="1.55">Moderate (4–6x Gym/Sports)</option>
-                                <option value="1.725">Athlete (Daily Training)</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-500 mb-1">Indian Diet Type</label>
-                              <select
-                                value={calcForm.dietType}
-                                onChange={e => setCalcForm({ ...calcForm, dietType: e.target.value })}
-                                className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
-                              >
-                                <option value="nonveg">Non-Vegetarian (Eggs/Chicken)</option>
-                                <option value="veg">Pure Vegetarian (Paneer/Soya/Whey)</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          {/* 3 Interactive Calorie Target Cards */}
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-                            {[
-                              {
-                                id: "lose",
-                                title: "Body Fat Loss (Cutting)",
-                                cal: plan.loseCal,
-                                desc: "-450 kcal deficit • High protein to protect lean muscle"
-                              },
-                              {
-                                id: "maintain",
-                                title: "Maintenance Calories (TDEE)",
-                                cal: plan.maintenance,
-                                desc: "Steady weight & peak campus sports performance"
-                              },
-                              {
-                                id: "gain",
-                                title: "Body & Muscle Gain (Lean Bulk)",
-                                cal: plan.gainCal,
-                                desc: "+350 kcal surplus • Clean hypertrophy without excess fat"
-                              }
-                            ].map(card => {
-                              const selected = calcForm.selectedGoal === card.id;
-                              return (
-                                <button
-                                  key={card.id}
-                                  type="button"
-                                  onClick={() => setCalcForm({ ...calcForm, selectedGoal: card.id })}
-                                  className={`text-left p-5 rounded-2xl border-2 transition ${
-                                    selected
-                                      ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
-                                      : "border-slate-200/70 dark:border-slate-800 hover:border-emerald-500/50"
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs font-extrabold uppercase text-emerald-600">{card.title}</span>
-                                    <Scale className="w-4 h-4 text-emerald-500" />
-                                  </div>
-                                  <p className="text-3xl font-black mt-2">
-                                    {card.cal} <span className="text-sm font-semibold text-slate-400">kcal/day</span>
-                                  </p>
-                                  <p className="text-xs text-slate-500 mt-1">{card.desc}</p>
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          {/* Daily Macro Targets Bar */}
-                          <div className="p-4 rounded-2xl bg-slate-500/5 border border-slate-500/10 flex flex-wrap items-center justify-between gap-4">
-                            <div>
-                              <p className="text-xs font-bold uppercase text-slate-500">Active Daily Target</p>
-                              <p className="text-base font-black">
-                                {plan.activeCalories} kcal • {calcForm.dietType === "nonveg" ? "Non-Veg" : "Vegetarian"} Indian Meal Plan (Zero Added Sugar)
-                              </p>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 text-xs font-extrabold">
-                                Protein: {plan.proteinGrams}g
-                              </span>
-                              <span className="px-3 py-1.5 rounded-xl bg-blue-500/15 text-blue-600 text-xs font-extrabold">
-                                Carbs: {plan.carbGrams}g
-                              </span>
-                              <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 text-xs font-extrabold">
-                                Healthy Fats: {plan.fatGrams}g
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* 4-Meal Structured Indian Diet Suggestion Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {plan.meals.map((m, idx) => (
-                            <div key={idx} className={`p-5 rounded-2xl border shadow-xs space-y-2 ${surface}`}>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-600">
-                                  <Utensils className="w-3.5 h-3.5" /> {m.slot}
-                                </span>
-                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600">
-                                  {m.protein}
-                                </span>
-                              </div>
-                              <p className="text-sm font-medium leading-relaxed">{m.items}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })() : (
-                    <>
-                                    {/* Student-Exclusive Sub-Navigation */}
-                  <div className={`p-2 rounded-2xl border flex flex-wrap items-center gap-2 ${surface}`}>
-                    <button
-                      onClick={() => setStudentViewMode("facilities")}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
-                        studentViewMode === "facilities"
-                          ? "bg-blue-600 text-white shadow-xs"
-                          : "text-slate-500 hover:bg-slate-500/10"
-                      }`}
-                    >
-                      <Dumbbell className="w-4 h-4" /> Campus Gear, Gym & Courts
-                    </button>
-                    <button
-                      onClick={() => setStudentViewMode("nutrition")}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
-                        studentViewMode === "nutrition"
-                          ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs"
-                          : "text-slate-500 hover:bg-slate-500/10"
-                      }`}
-                    >
-                      <Flame className="w-4 h-4" /> Calorie & Indian Diet Planner (Student Only)
-                    </button>
-                  </div>
-
-                  {studentViewMode === "nutrition" ? (() => {
+                  {studentViewMode === 'nutrition' ? (() => {
                     const plan = computeNutritionPlan();
                     return (
                       <div className="space-y-6">
@@ -1676,22 +1305,22 @@ export default function App() {
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                             {[
                               {
-                                id: "lose",
-                                title: "Body Fat Loss (Cutting)",
+                                id: 'lose',
+                                title: 'Body Fat Loss (Cutting)',
                                 cal: plan.loseCal,
-                                desc: "-450 kcal deficit • High protein to protect lean muscle"
+                                desc: '-450 kcal deficit • High protein to protect lean muscle'
                               },
                               {
-                                id: "maintain",
-                                title: "Maintenance Calories (TDEE)",
+                                id: 'maintain',
+                                title: 'Maintenance Calories (TDEE)',
                                 cal: plan.maintenance,
-                                desc: "Steady weight & peak campus sports performance"
+                                desc: 'Steady weight & peak campus sports performance'
                               },
                               {
-                                id: "gain",
-                                title: "Body & Muscle Gain (Lean Bulk)",
+                                id: 'gain',
+                                title: 'Body & Muscle Gain (Lean Bulk)',
                                 cal: plan.gainCal,
-                                desc: "+350 kcal surplus • Clean hypertrophy without excess fat"
+                                desc: '+350 kcal surplus • Clean hypertrophy without excess fat'
                               }
                             ].map(card => {
                               const selected = calcForm.selectedGoal === card.id;
@@ -1702,8 +1331,8 @@ export default function App() {
                                   onClick={() => setCalcForm({ ...calcForm, selectedGoal: card.id })}
                                   className={`text-left p-5 rounded-2xl border-2 transition ${
                                     selected
-                                      ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
-                                      : "border-slate-200/70 dark:border-slate-800 hover:border-emerald-500/50"
+                                      ? 'border-emerald-500 bg-emerald-500/10 shadow-sm'
+                                      : 'border-slate-200/70 dark:border-slate-800 hover:border-emerald-500/50'
                                   }`}
                                 >
                                   <div className="flex items-center justify-between">
@@ -1723,7 +1352,7 @@ export default function App() {
                             <div>
                               <p className="text-xs font-bold uppercase text-slate-500">Active Daily Target</p>
                               <p className="text-base font-black">
-                                {plan.activeCalories} kcal • {calcForm.dietType === "nonveg" ? "Non-Veg" : "Vegetarian"} Indian Meal Plan (Zero Added Sugar)
+                                {plan.activeCalories} kcal • {calcForm.dietType === 'nonveg' ? 'Non-Veg' : 'Vegetarian'} Indian Meal Plan (Zero Added Sugar)
                               </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -1759,148 +1388,147 @@ export default function App() {
                     );
                   })() : (
                     <>
-                  {/* Active Hold & Desk OTP Card */}
-                  {myStatus?.activeResource && (
-                    <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 text-white shadow-lg flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <span className="text-xs uppercase font-bold tracking-wider text-cyan-300">
-                          Active Escrow Hold • {myStatus.activeResource.status}
-                        </span>
-                        <h3 className="text-xl font-black mt-0.5">{myStatus.activeResource.name}</h3>
-                        <p className="text-xs text-slate-300 mt-1">
-                          Squad: {myStatus.activeResource.joinedCount}/{myStatus.activeResource.requiredPlayers} players
-                          {myStatus.activeResource.joinCode && (
-                            <> • Court Join Code: <strong className="text-amber-300 font-mono text-sm">{myStatus.activeResource.joinCode}</strong></>
+                      {myStatus?.activeResource && (
+                        <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 text-white shadow-lg flex flex-wrap items-center justify-between gap-4">
+                          <div>
+                            <span className="text-xs uppercase font-bold tracking-wider text-cyan-300">
+                              Active Escrow Hold • {myStatus.activeResource.status}
+                            </span>
+                            <h3 className="text-xl font-black mt-0.5">{myStatus.activeResource.name}</h3>
+                            <p className="text-xs text-slate-300 mt-1">
+                              Squad: {myStatus.activeResource.joinedCount}/{myStatus.activeResource.requiredPlayers} players
+                              {myStatus.activeResource.joinCode && (
+                                <> • Court Join Code: <strong className="text-amber-300 font-mono text-sm">{myStatus.activeResource.joinCode}</strong></>
+                              )}
+                            </p>
+                          </div>
+
+                          {myStatus.activeResource.pickupOtp && myStatus.activeResource.status === 'RESERVED' && (
+                            <div className="px-5 py-3 rounded-2xl bg-white/10 border border-white/20 text-center">
+                              <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Desk Pickup OTP</p>
+                              <p className="text-2xl font-mono font-black tracking-widest text-white">
+                                {myStatus.activeResource.pickupOtp}
+                              </p>
+                            </div>
                           )}
-                        </p>
-                      </div>
-
-                      {myStatus.activeResource.pickupOtp && myStatus.activeResource.status === 'RESERVED' && (
-                        <div className="px-5 py-3 rounded-2xl bg-white/10 border border-white/20 text-center">
-                          <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Desk Pickup OTP</p>
-                          <p className="text-2xl font-mono font-black tracking-widest text-white">
-                            {myStatus.activeResource.pickupOtp}
-                          </p>
                         </div>
                       )}
-                    </div>
-                  )}
 
-                  {/* Filter Bar */}
-                  <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${surface}`}>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {['ALL', 'Sports Gear', 'Gym Station', 'Playground Court'].map(cat => (
-                        <button
-                          key={cat}
-                          onClick={() => setCategoryFilter(cat)}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-                            categoryFilter === cat
-                              ? 'bg-blue-600 text-white'
-                              : 'bg-slate-500/10 text-slate-500 hover:text-slate-800'
-                          }`}
-                        >
-                          {cat === 'ALL' ? `All (${publicResources.length})` : cat}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="relative w-full sm:w-64">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        placeholder="Filter by name or code..."
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                        className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Resource Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                    {filteredResources.map(r => (
-                      <div key={r.code} className={`p-5 rounded-2xl border shadow-xs flex flex-col justify-between space-y-4 ${surface}`}>
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-500/10">
-                              {getCategoryIcon(r.category)}
-                              {r.code}
-                            </span>
-                            <span
-                              className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full ${
-                                r.status === 'FREE'
-                                  ? 'bg-emerald-500/15 text-emerald-600'
-                                  : r.status === 'MAINTENANCE'
-                                  ? 'bg-purple-500/15 text-purple-600'
-                                  : r.status === 'OVERDUE'
-                                  ? 'bg-rose-500/15 text-rose-600'
-                                  : 'bg-amber-500/15 text-amber-600'
+                      <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${surface}`}>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {['ALL', 'Sports Gear', 'Gym Station', 'Playground Court'].map(cat => (
+                            <button
+                              key={cat}
+                              onClick={() => setCategoryFilter(cat)}
+                              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                                categoryFilter === cat
+                                  ? 'bg-blue-600 text-white'
+                                  : 'bg-slate-500/10 text-slate-500 hover:text-slate-800'
                               }`}
                             >
-                              {r.status}
-                            </span>
-                          </div>
-                          <h4 className="font-bold text-sm sm:text-base mt-3">{r.name}</h4>
-                          <p className="text-xs text-slate-500 mt-1">
-                            {r.category} • Condition: <span className="font-semibold">{r.condition || 'Mint'}</span>
-                          </p>
-                          {r.maintenanceNote && (
-                            <p className="text-xs text-purple-500 mt-1">Note: {r.maintenanceNote}</p>
-                          )}
-                          {r.expiresOrAvailableAt && (
-                            <div className="mt-2.5">
-                              <CountdownBadge targetTime={r.expiresOrAvailableAt} isOverdue={r.status === 'OVERDUE'} />
-                            </div>
-                          )}
+                              {cat === 'ALL' ? `All (${publicResources.length})` : cat}
+                            </button>
+                          ))}
                         </div>
-
-                        <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800 space-y-2">
-                          {r.status === 'FREE' && (
-                            <button
-                              onClick={() => handleReserve(r.code)}
-                              className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition"
-                            >
-                              {r.requiredPlayers > 1 ? 'Start 4-Player Court Hold' : 'Reserve Slot Now'}
-                            </button>
-                          )}
-
-                          {r.status === 'PENDING_QUORUM' && (
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                maxLength={4}
-                                placeholder="4-digit Code"
-                                value={joinInputs[r.code] || ''}
-                                onChange={e => setJoinInputs({ ...joinInputs, [r.code]: e.target.value })}
-                                className={`w-28 px-2.5 py-2 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
-                              />
-                              <button
-                                onClick={() => handleJoinCourt(r.code)}
-                                className="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
-                              >
-                                Join Squad ({r.joinedCount}/{r.requiredPlayers})
-                              </button>
-                            </div>
-                          )}
-
-                          {(r.status === 'RESERVED' || r.status === 'CHECKED_OUT' || r.status === 'OVERDUE') && (
-                            <button
-                              onClick={() => handleWaitlist(r.code)}
-                              className="w-full py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-bold hover:bg-amber-500/25 inline-flex items-center justify-center gap-1.5"
-                            >
-                              <BellRing className="w-3.5 h-3.5" />
-                              Join FIFO Waitlist ({r.waitlistCount || 0} waiting)
-                            </button>
-                          )}
+                        <div className="relative w-full sm:w-64">
+                          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            placeholder="Filter by name or code..."
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                          />
                         </div>
                       </div>
-                    ))}
-                  </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        {filteredResources.map(r => (
+                          <div key={r.code} className={`p-5 rounded-2xl border shadow-xs flex flex-col justify-between space-y-4 ${surface}`}>
+                            <div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-500/10">
+                                  {getCategoryIcon(r.category)}
+                                  {r.code}
+                                </span>
+                                <span
+                                  className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full ${
+                                    r.status === 'FREE'
+                                      ? 'bg-emerald-500/15 text-emerald-600'
+                                      : r.status === 'MAINTENANCE'
+                                      ? 'bg-purple-500/15 text-purple-600'
+                                      : r.status === 'OVERDUE'
+                                      ? 'bg-rose-500/15 text-rose-600'
+                                      : 'bg-amber-500/15 text-amber-600'
+                                  }`}
+                                >
+                                  {r.status}
+                                </span>
+                              </div>
+                              <h4 className="font-bold text-sm sm:text-base mt-3">{r.name}</h4>
+                              <p className="text-xs text-slate-500 mt-1">
+                                {r.category} • Condition: <span className="font-semibold">{r.condition || 'Mint'}</span>
+                              </p>
+                              {r.maintenanceNote && (
+                                <p className="text-xs text-purple-500 mt-1">Note: {r.maintenanceNote}</p>
+                              )}
+                              {r.expiresOrAvailableAt && (
+                                <div className="mt-2.5">
+                                  <CountdownBadge targetTime={r.expiresOrAvailableAt} isOverdue={r.status === 'OVERDUE'} />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800 space-y-2">
+                              {r.status === 'FREE' && (
+                                <button
+                                  onClick={() => handleReserve(r.code)}
+                                  className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition"
+                                >
+                                  {r.requiredPlayers > 1 ? 'Start 4-Player Court Hold' : 'Reserve Slot Now'}
+                                </button>
+                              )}
+
+                              {r.status === 'PENDING_QUORUM' && (
+                                <div className="flex gap-2">
+                                  <input
+                                    type="text"
+                                    maxLength={4}
+                                    placeholder="4-digit Code"
+                                    value={joinInputs[r.code] || ''}
+                                    onChange={e => setJoinInputs({ ...joinInputs, [r.code]: e.target.value })}
+                                    className={`w-28 px-2.5 py-2 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
+                                  />
+                                  <button
+                                    onClick={() => handleJoinCourt(r.code)}
+                                    className="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
+                                  >
+                                    Join Squad ({r.joinedCount}/{r.requiredPlayers})
+                                  </button>
+                                </div>
+                              )}
+
+                              {(r.status === 'RESERVED' || r.status === 'CHECKED_OUT' || r.status === 'OVERDUE') && (
+                                <button
+                                  onClick={() => handleWaitlist(r.code)}
+                                  className="w-full py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-bold hover:bg-amber-500/25 inline-flex items-center justify-center gap-1.5"
+                                >
+                                  <BellRing className="w-3.5 h-3.5" />
+                                  Join FIFO Waitlist ({r.waitlistCount || 0} waiting)
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
           )}
 
-          {/* ==================== SPORTS ADMIN DESK ==================== */}
+          {/* SPORTS ADMIN DESK */}
           {tab === 'attendant' && (
             <div className="space-y-6">
               {!adminUser ? (
@@ -2050,7 +1678,6 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* Admin Facility & Equipment Studio */}
                   <div className={`p-6 rounded-3xl border shadow-xs space-y-4 ${surface}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -2063,9 +1690,9 @@ export default function App() {
                       </div>
                       <div className="flex gap-1.5">
                         {[
-                          { label: "+ Sports Gear", cat: "Sports Gear", codePrefix: "SPT-", players: 1 },
-                          { label: "+ Gym Station", cat: "Gym Station", codePrefix: "GYM-", players: 1 },
-                          { label: "+ Playground Court", cat: "Playground Court", codePrefix: "CRT-", players: 4 }
+                          { label: '+ Sports Gear', cat: 'Sports Gear', codePrefix: 'SPT-', players: 1 },
+                          { label: '+ Gym Station', cat: 'Gym Station', codePrefix: 'GYM-', players: 1 },
+                          { label: '+ Playground Court', cat: 'Playground Court', codePrefix: 'CRT-', players: 4 }
                         ].map(preset => (
                           <button
                             key={preset.cat}
@@ -2096,7 +1723,7 @@ export default function App() {
                             setNewAsset({
                               ...newAsset,
                               category: cat,
-                              requiredPlayers: cat === "Playground Court" ? 4 : 1
+                              requiredPlayers: cat === 'Playground Court' ? 4 : 1
                             });
                           }}
                           className={`w-full px-3 py-2.5 rounded-xl border text-xs font-semibold outline-none ${inputStyle}`}
@@ -2112,7 +1739,7 @@ export default function App() {
                         <input
                           type="text"
                           required
-                          placeholder="e.g. GYM-08 / CRT-07"
+                          placeholder="e.g. GYM-15 / CRT-07"
                           value={newAsset.code}
                           onChange={e => setNewAsset({ ...newAsset, code: e.target.value })}
                           className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono uppercase outline-none ${inputStyle}`}
@@ -2124,7 +1751,7 @@ export default function App() {
                         <input
                           type="text"
                           required
-                          placeholder="e.g. Pec Deck Fly Machine / Kabaddi Mat Court"
+                          placeholder="e.g. Calf Raise Machine / Kabaddi Mat Court"
                           value={newAsset.name}
                           onChange={e => setNewAsset({ ...newAsset, name: e.target.value })}
                           className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
@@ -2133,9 +1760,9 @@ export default function App() {
 
                       <div>
                         <label className="block text-xs font-bold text-slate-500 mb-1">
-                          {newAsset.category === "Playground Court" ? "Squad Quorum" : "Condition"}
+                          {newAsset.category === 'Playground Court' ? 'Squad Quorum' : 'Condition'}
                         </label>
-                        {newAsset.category === "Playground Court" ? (
+                        {newAsset.category === 'Playground Court' ? (
                           <input
                             type="number"
                             min={2}
@@ -2165,129 +1792,129 @@ export default function App() {
                     </form>
                   </div>
 
-                  {/* Admin Category Filter Bar */}
                   <div className="flex flex-wrap items-center gap-2">
-                    {["ALL", "Sports Gear", "Gym Station", "Playground Court"].map(cat => (
+                    {['ALL', 'Sports Gear', 'Gym Station', 'Playground Court'].map(cat => (
                       <button
                         key={cat}
                         onClick={() => setAdminCategoryFilter(cat)}
                         className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
                           adminCategoryFilter === cat
-                            ? "bg-blue-600 text-white"
-                            : "bg-slate-500/10 text-slate-500 hover:text-slate-800"
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-500/10 text-slate-500 hover:text-slate-800'
                         }`}
                       >
-                        {cat === "ALL" ? `All Inventory (${deskResources.length})` : cat}
+                        {cat === 'ALL' ? `All Inventory (${deskResources.length})` : cat}
                       </button>
                     ))}
                   </div>
 
-                  {/* Desk Resource Cards */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {deskResources.filter(r => adminCategoryFilter === "ALL" || r.category === adminCategoryFilter).map(r => (
-                      <div key={r.code} className={`p-5 rounded-2xl border shadow-xs space-y-3 ${surface}`}>
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <span className="text-xs font-mono font-bold text-slate-500">{r.code} • {r.category}</span>
-                            <h3 className="font-bold text-sm sm:text-base">{r.name}</h3>
+                    {deskResources
+                      .filter(r => adminCategoryFilter === 'ALL' || r.category === adminCategoryFilter)
+                      .map(r => (
+                        <div key={r.code} className={`p-5 rounded-2xl border shadow-xs space-y-3 ${surface}`}>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <span className="text-xs font-mono font-bold text-slate-500">{r.code} • {r.category}</span>
+                              <h3 className="font-bold text-sm sm:text-base">{r.name}</h3>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-500/10">
+                                {r.computedStatus}
+                              </span>
+                              {(r.computedStatus === 'FREE' || r.computedStatus === 'MAINTENANCE') && (
+                                <button
+                                  onClick={() => handleDeleteResource(r.code, r.name)}
+                                  title="Remove from inventory"
+                                  className="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-500/10">
-                              {r.computedStatus}
-                            </span>
-                            {(r.computedStatus === "FREE" || r.computedStatus === "MAINTENANCE") && (
-                              <button
-                                onClick={() => handleDeleteResource(r.code, r.name)}
-                                title="Remove from inventory"
-                                className="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition"
-                              >
-                                Remove
-                              </button>
-                            )}
-                          </div>
-                        </div>
 
-                        {r.memberUsns?.length > 0 && (
-                          <p className="text-xs text-slate-500">
-                            Holder(s): <strong className="font-mono">{r.memberUsns.join(', ')}</strong>
-                            {r.pickupOtp && <> • Expected OTP: <strong className="font-mono text-blue-500">{r.pickupOtp}</strong></>}
-                          </p>
-                        )}
+                          {r.memberUsns?.length > 0 && (
+                            <p className="text-xs text-slate-500">
+                              Holder(s): <strong className="font-mono">{r.memberUsns.join(', ')}</strong>
+                              {r.pickupOtp && <> • Expected OTP: <strong className="font-mono text-blue-500">{r.pickupOtp}</strong></>}
+                            </p>
+                          )}
 
-                        {r.waitlistUsns?.length > 0 && (
-                          <p className="text-xs text-amber-500 font-semibold">
-                            FIFO Waitlist Queue: {r.waitlistUsns.join(' → ')}
-                          </p>
-                        )}
+                          {r.waitlistUsns?.length > 0 && (
+                            <p className="text-xs text-amber-500 font-semibold">
+                              FIFO Waitlist Queue: {r.waitlistUsns.join(' → ')}
+                            </p>
+                          )}
 
-                        {r.computedStatus === 'RESERVED' && (
-                          <div className="flex gap-2 pt-2">
-                            <input
-                              type="text"
-                              maxLength={4}
-                              placeholder="Student OTP"
-                              value={otpInputs[r.code] || ''}
-                              onChange={e => setOtpInputs({ ...otpInputs, [r.code]: e.target.value })}
-                              className={`w-28 px-2.5 py-2 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
-                            />
-                            <button
-                              onClick={() => handleHandover(r.code)}
-                              className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
-                            >
-                              Verify OTP & Handover
-                            </button>
-                          </div>
-                        )}
-
-                        {(r.computedStatus === 'CHECKED_OUT' || r.computedStatus === 'OVERDUE') && (
-                          <div className="space-y-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
-                            <div className="flex gap-2">
-                              <select
-                                value={returnConditions[r.code] || 'Mint'}
-                                onChange={e => setReturnConditions({ ...returnConditions, [r.code]: e.target.value })}
-                                className={`px-2.5 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
-                              >
-                                <option value="Mint">Condition: Mint</option>
-                                <option value="Minor Wear">Condition: Minor Wear</option>
-                                <option value="Damaged">Condition: Damaged (Quarantine)</option>
-                              </select>
+                          {r.computedStatus === 'RESERVED' && (
+                            <div className="flex gap-2 pt-2">
                               <input
                                 type="text"
-                                placeholder="Inspection note (optional)"
-                                value={returnNotes[r.code] || ''}
-                                onChange={e => setReturnNotes({ ...returnNotes, [r.code]: e.target.value })}
-                                className={`flex-1 px-2.5 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                                maxLength={4}
+                                placeholder="Student OTP"
+                                value={otpInputs[r.code] || ''}
+                                onChange={e => setOtpInputs({ ...otpInputs, [r.code]: e.target.value })}
+                                className={`w-28 px-2.5 py-2 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
                               />
+                              <button
+                                onClick={() => handleHandover(r.code)}
+                                className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+                              >
+                                Verify OTP & Handover
+                              </button>
                             </div>
-                            <button
-                              onClick={() => handleReturn(r.code)}
-                              className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
-                            >
-                              Complete Desk Return & Update Trust Score
-                            </button>
-                          </div>
-                        )}
+                          )}
 
-                        {r.computedStatus === 'MAINTENANCE' && (
-                          <div className="pt-2">
-                            <p className="text-xs text-purple-500 mb-2">Quarantine Reason: {r.maintenanceNote}</p>
-                            <button
-                              onClick={() => handleClearMaintenance(r.code)}
-                              className="w-full py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold hover:bg-purple-700 inline-flex items-center justify-center gap-1.5"
-                            >
-                              <Wrench className="w-3.5 h-3.5" /> Mark Repaired & Return to Pool
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                          {(r.computedStatus === 'CHECKED_OUT' || r.computedStatus === 'OVERDUE') && (
+                            <div className="space-y-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                              <div className="flex gap-2">
+                                <select
+                                  value={returnConditions[r.code] || 'Mint'}
+                                  onChange={e => setReturnConditions({ ...returnConditions, [r.code]: e.target.value })}
+                                  className={`px-2.5 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                                >
+                                  <option value="Mint">Condition: Mint</option>
+                                  <option value="Minor Wear">Condition: Minor Wear</option>
+                                  <option value="Damaged">Condition: Damaged (Quarantine)</option>
+                                </select>
+                                <input
+                                  type="text"
+                                  placeholder="Inspection note (optional)"
+                                  value={returnNotes[r.code] || ''}
+                                  onChange={e => setReturnNotes({ ...returnNotes, [r.code]: e.target.value })}
+                                  className={`flex-1 px-2.5 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+                                />
+                              </div>
+                              <button
+                                onClick={() => handleReturn(r.code)}
+                                className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+                              >
+                                Complete Desk Return & Update Trust Score
+                              </button>
+                            </div>
+                          )}
+
+                          {r.computedStatus === 'MAINTENANCE' && (
+                            <div className="pt-2">
+                              <p className="text-xs text-purple-500 mb-2">Quarantine Reason: {r.maintenanceNote}</p>
+                              <button
+                                onClick={() => handleClearMaintenance(r.code)}
+                                className="w-full py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold hover:bg-purple-700 inline-flex items-center justify-center gap-1.5"
+                              >
+                                <Wrench className="w-3.5 h-3.5" /> Mark Repaired & Return to Pool
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
                   </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* ==================== ANALYTICS & TRUST LEADERBOARD ==================== */}
+          {/* ANALYTICS & LEADERBOARD */}
           {tab === 'analytics' && analytics && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
