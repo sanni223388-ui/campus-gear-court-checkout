@@ -141,8 +141,7 @@ export default function App() {
     name: '',
     role: 'Sports Coordinator',
     email: '',
-    pin: '',
-    inviteCode: ''
+    pin: ''
   });
 
   const [joinInputs, setJoinInputs] = useState({});
@@ -280,7 +279,7 @@ export default function App() {
     const data = await res.json();
     if (!res.ok) return notify('error', data.error);
     setAdminUser(data.admin);
-    setRegAdmin({ staffId: '', name: '', role: 'Sports Coordinator', email: '', pin: '', inviteCode: '' });
+    setRegAdmin({ staffId: '', name: '', role: 'Sports Coordinator', email: '', pin: '' });
     notify('success', data.message);
     loadAll();
   };
@@ -2259,19 +2258,7 @@ export default function App() {
                           />
                         </div>
                       </div>
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
-                          Institutional Invite Code * <span className="font-normal text-slate-400">(Use: ATRIA-SPORTS-2026)</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="ATRIA-SPORTS-2026"
-                          value={regAdmin.inviteCode}
-                          onChange={e => setRegAdmin({ ...regAdmin, inviteCode: e.target.value })}
-                          className={`w-full px-3 py-2.5 rounded-xl border text-sm font-mono outline-none ${inputStyle}`}
-                        />
-                      </div>
+                      
                       <button
                         type="submit"
                         className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700"
