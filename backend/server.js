@@ -28,6 +28,10 @@ const StudentSchema = new mongoose.Schema({
   trustScore: { type: Number, default: 100, min: 0, max: 100 },
   totalCheckouts: { type: Number, default: 0 },
   overdueCount: { type: Number, default: 0 },
+  fitnessPlan: {
+    type: Object,
+    default: null
+  },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -366,6 +370,23 @@ app.get('/api/student/my-status/:usn', async (req, res) => {
     })),
     cooldowns: activeCooldowns
   });
+});
+
+app.post('/api/student/fitness-plan', async (req, res) => {
+  try {
+    const { usn, fitnessPlan } = req.body;
+    if (!usn || !fitnessPlan) return res.status(400).json({ error: 'USN and fitness plan are required.' });
+    const cleanUsn = usn.trim().toUpperCase();
+    const updated = await Student.findOneAndUpdate(
+      { usn: cleanUsn },
+      { $set: { fitnessPlan } },
+      { new: true, projection: '-passwordHash' }
+    );
+    if (!updated) return res.status(404).json({ error: 'Student not found.' });
+    res.json({ message: 'Saved your personalized Calorie & Indian Diet Plan to your student profile!', student: updated });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.post('/api/student/reserve', async (req, res) => {
