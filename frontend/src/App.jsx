@@ -13,738 +13,1187 @@ import {
   LogIn,
   LogOut,
   GraduationCap,
+  UserPlus,
+  Award,
+  Wrench,
+  BarChart3,
+  PlusCircle,
+  BellRing,
   KeyRound
 } from 'lucide-react';
 
-const API = import.meta.env.VITE_API_URL || (window.location.hostname === "localhost" ? "http://localhost:5050/api" : "https://campus-gear-court-checkout.onrender.com/api");
+const API =
+  import.meta.env.VITE_API_URL ||
+  (window.location.hostname === 'localhost'
+    ? 'http://localhost:5050/api'
+    : 'https://campus-gear-court-checkout.onrender.com/api');
 
-function formatCountdown(targetIso, nowMs) {
-  if (!targetIso) return null;
-  const diff = new Date(targetIso).getTime() - nowMs;
-  if (diff <= 0) return '00:00 (Syncing...)';
-  const totalSec = Math.floor(diff / 1000);
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
+function CountdownBadge({ targetTime, isOverdue }) {
+  const [text, setText] = useState('--:--');
 
-function getProgressPercent(targetIso, nowMs, demoMode, status) {
-  if (!targetIso) return 0;
-  const remaining = Math.max(0, new Date(targetIso).getTime() - nowMs);
-  let totalWindowMs = 45 * 60 * 1000;
-  if (status === 'PENDING_QUORUM' || status === 'RESERVED') {
-    totalWindowMs = demoMode ? 15 * 1000 : 10 * 60 * 1000;
-  } else if (status === 'CHECKED_OUT') {
-    totalWindowMs = demoMode ? 30 * 1000 : 45 * 60 * 1000;
-  }
-  return Math.min(100, Math.max(4, Math.round((remaining / totalWindowMs) * 100)));
+  useEffect(() => {
+    if (!targetTime) return;
+    const tick = () => {
+      const diff = new Date(targetTime).getTime() - Date.now();
+      const abs = Math.abs(diff);
+      const mins = Math.floor(abs / 60000);
+      const secs = Math.floor((abs % 60000) / 1000);
+      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      setText(diff < 0 ? `-${formatted}` : formatted);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [targetTime]);
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold ${
+        isOverdue
+          ? 'bg-red-100 text-red-700 border border-red-300 animate-pulse'
+          : 'bg-amber-100 text-amber-800 border border-amber-300'
+      }`}
+    >
+      <Clock className="w-3.5 h-3.5" />
+      {text}
+    </span>
+  );
 }
 
 export default function App() {
-  const [view, setView] = useState('home'); // 'home' | 'student' | 'attendant'
+  const [tab, setTab] = useState('home'); // home | student | attendant | analytics
+  const [authSubMode, setAuthSubMode] = useState('login'); // login | register
+  const [adminSubMode, setAdminSubMode] = useState('login'); // login | register
+
   const [students, setStudents] = useState([]);
-
-  // Auth states
-  const [loggedInStudent, setLoggedInStudent] = useState(null); // { usn, name }
-  const [loginUsnInput, setLoginUsnInput] = useState('');
-  const [attendantAuthed, setAttendantAuthed] = useState(false);
-  const [attendantPin, setAttendantPin] = useState('');
-
-  const [category, setCategory] = useState('ALL');
-  const [studentResources, setStudentResources] = useState([]);
-  const [myStatus, setMyStatus] = useState({ activeResource: null, cooldowns: [] });
+  const [publicResources, setPublicResources] = useState([]);
   const [deskResources, setDeskResources] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
   const [demoMode, setDemoMode] = useState(false);
 
+  // Authenticated sessions
+  const [studentUser, setStudentUser] = useState(null);
+  const [myStatus, setMyStatus] = useState(null);
+  const [adminUser, setAdminUser] = useState(null);
+
+  // Student login & registration forms
+  const [loginUsn, setLoginUsn] = useState('1AT24CS068');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [regStudent, setRegStudent] = useState({
+    usn: '',
+    name: '',
+    department: 'CSE',
+    semester: '5th Sem',
+    email: '',
+    phone: '',
+    password: ''
+  });
+
+  // Admin login & registration forms
+  const [adminLoginForm, setAdminLoginForm] = useState({ staffId: 'DESK-01', pin: '1234' });
+  const [regAdmin, setRegAdmin] = useState({
+    staffId: '',
+    name: '',
+    role: 'Sports Coordinator',
+    email: '',
+    pin: '',
+    inviteCode: ''
+  });
+
+  // Action inputs
   const [joinInputs, setJoinInputs] = useState({});
-  const [feedback, setFeedback] = useState(null);
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [otpInputs, setOtpInputs] = useState({});
+  const [returnConditions, setReturnConditions] = useState({});
+  const [returnNotes, setReturnNotes] = useState({});
+  const [newAsset, setNewAsset] = useState({
+    code: '',
+    name: '',
+    category: 'Sports Gear',
+    requiredPlayers: 1
+  });
 
-  useEffect(() => {
-    const tick = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(tick);
-  }, []);
+  const [toast, setToast] = useState(null);
+  const [backendOffline, setBackendOffline] = useState(false);
 
-  useEffect(() => {
-    loadInitial();
-    const poller = setInterval(() => refreshAll(), 2000);
-    return () => clearInterval(poller);
-  }, [loggedInStudent]);
+  const notify = (type, msg) => {
+    setToast({ type, msg });
+    setTimeout(() => setToast(null), 5000);
+  };
 
-  async function loadInitial() {
+  const loadAll = async () => {
     try {
-      const [stuRes, cfgRes] = await Promise.all([
+      const [sRes, cRes, rRes, dRes, aRes] = await Promise.all([
         fetch(`${API}/students`),
-        fetch(`${API}/config`)
-      ]);
-      const stuData = await stuRes.json();
-      const cfgData = await cfgRes.json();
-      setStudents(stuData);
-      setDemoMode(cfgData.demoMode);
-      if (stuData.length > 0 && !loginUsnInput) {
-        setLoginUsnInput(stuData[0].usn);
-      }
-      refreshAll();
-    } catch {
-      setFeedback({ type: 'error', text: 'Backend offline. Make sure npm start is running.' });
-    }
-  }
-
-  async function refreshAll(overrideUsn) {
-    const activeUsn = overrideUsn || loggedInStudent?.usn;
-    try {
-      const [pubRes, deskRes] = await Promise.all([
+        fetch(`${API}/config`),
         fetch(`${API}/student/resources`),
-        fetch(`${API}/attendant/resources`)
+        fetch(`${API}/attendant/resources`),
+        fetch(`${API}/analytics`)
       ]);
-      setStudentResources(await pubRes.json());
-      setDeskResources(await deskRes.json());
+      if (!sRes.ok) throw new Error('Offline');
+      setStudents(await sRes.json());
+      const cfg = await cRes.json();
+      setDemoMode(cfg.demoMode);
+      setPublicResources(await rRes.json());
+      setDeskResources(await dRes.json());
+      if (aRes.ok) setAnalytics(await aRes.json());
 
-      if (activeUsn) {
-        const myRes = await fetch(`${API}/student/my-status/${activeUsn}`);
-        setMyStatus(await myRes.json());
+      if (studentUser?.usn) {
+        const myRes = await fetch(`${API}/student/my-status/${studentUser.usn}`);
+        if (myRes.ok) {
+          const statusData = await myRes.json();
+          setMyStatus(statusData);
+          if (statusData.student) setStudentUser(statusData.student);
+        }
       }
+      setBackendOffline(false);
     } catch {
-      // Handled by initial check
+      setBackendOffline(true);
     }
-  }
+  };
 
-  function handleStudentLogin(e) {
-    e.preventDefault();
-    setFeedback(null);
-    const cleaned = loginUsnInput.trim().toUpperCase();
-    const matched = students.find(s => s.usn === cleaned);
-    if (!matched) {
-      setFeedback({
-        type: 'error',
-        text: 'USN not found in pre-loaded batch registry. Click "Load Day-One Data" or pick a listed USN.'
-      });
-      return;
-    }
-    setAttendantAuthed(false);
-    setLoggedInStudent(matched);
-    setFeedback({ type: 'info', text: `Welcome, ${matched.name} (${matched.usn}).` });
-    refreshAll(matched.usn);
-  }
+  useEffect(() => {
+    loadAll();
+    const interval = setInterval(loadAll, 3000);
+    return () => clearInterval(interval);
+  }, [studentUser?.usn]);
 
-  function handleStudentLogout() {
-    setLoggedInStudent(null);
-    setMyStatus({ activeResource: null, cooldowns: [] });
-    setFeedback(null);
-  }
-
-  function handleAttendantLogin(e) {
-    e.preventDefault();
-    setFeedback(null);
-    if (attendantPin.trim() !== '1234') {
-      setFeedback({ type: 'error', text: 'Invalid Sports Desk PIN. Use demo PIN: 1234' });
-      return;
-    }
-    setLoggedInStudent(null);
-    setMyStatus({ activeResource: null, cooldowns: [] });
-    setAttendantAuthed(true);
-    setAttendantPin('');
-    setFeedback({ type: 'info', text: 'Sports Attendant Desk unlocked.' });
-  }
-
-  async function handleSeed() {
+  const handleSeed = async () => {
     const res = await fetch(`${API}/seed`, { method: 'POST' });
     const data = await res.json();
-    setFeedback({ type: 'info', text: data.message });
-    loadInitial();
-  }
+    notify('success', data.message);
+    loadAll();
+  };
 
-  async function toggleDemoMode() {
-    const next = !demoMode;
+  const toggleDemoMode = async () => {
     const res = await fetch(`${API}/config/demo-mode`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ demoMode: next })
+      body: JSON.stringify({ demoMode: !demoMode })
     });
     const data = await res.json();
     setDemoMode(data.demoMode);
-    setFeedback({
-      type: 'info',
-      text: data.demoMode
-        ? 'Viva Demo Mode ON: 15s pickup/quorum lock, 30s play limit, 45s cooldown!'
-        : 'Normal Campus Timers ON: 10m pickup lock, 45m play limit, 2h cooldown.'
-    });
-  }
+    notify('success', data.demoMode ? 'Demo Timers ON (15s pickup / 30s session)' : 'Normal Timers ON (10m pickup / 45m session)');
+    loadAll();
+  };
 
-  async function handleReserve(resourceCode) {
-    if (!loggedInStudent) return;
-    setFeedback(null);
+  /* ==================== AUTH HANDLERS ==================== */
+
+  const handleStudentRegister = async e => {
+    e.preventDefault();
+    const res = await fetch(`${API}/auth/register-student`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(regStudent)
+    });
+    const data = await res.json();
+    if (!res.ok) return notify('error', data.error);
+    setStudentUser(data.student);
+    setRegStudent({ usn: '', name: '', department: 'CSE', semester: '5th Sem', email: '', phone: '', password: '' });
+    notify('success', data.message);
+    loadAll();
+  };
+
+  const handleStudentLogin = async (e, demoUsn = null) => {
+    if (e) e.preventDefault();
+    const payload = demoUsn
+      ? { usn: demoUsn, password: 'DEMO_BYPASS' }
+      : { usn: loginUsn, password: loginPassword };
+    const res = await fetch(`${API}/auth/login-student`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) return notify('error', data.error);
+    setStudentUser(data.student);
+    notify('success', data.message);
+    loadAll();
+  };
+
+  const handleAdminRegister = async e => {
+    e.preventDefault();
+    const res = await fetch(`${API}/auth/register-admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(regAdmin)
+    });
+    const data = await res.json();
+    if (!res.ok) return notify('error', data.error);
+    setAdminUser(data.admin);
+    setRegAdmin({ staffId: '', name: '', role: 'Sports Coordinator', email: '', pin: '', inviteCode: '' });
+    notify('success', data.message);
+    loadAll();
+  };
+
+  const handleAdminLogin = async e => {
+    e.preventDefault();
+    const res = await fetch(`${API}/auth/login-admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(adminLoginForm)
+    });
+    const data = await res.json();
+    if (!res.ok) return notify('error', data.error);
+    setAdminUser(data.admin);
+    notify('success', data.message);
+    loadAll();
+  };
+
+  /* ==================== STUDENT & ADMIN ACTIONS ==================== */
+
+  const handleReserve = async resourceCode => {
     const res = await fetch(`${API}/student/reserve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ usn: loggedInStudent.usn, resourceCode })
+      body: JSON.stringify({ usn: studentUser.usn, resourceCode })
     });
     const data = await res.json();
-    if (!res.ok) setFeedback({ type: 'error', text: data.error });
-    else {
-      setFeedback({ type: 'info', text: data.message });
-      refreshAll();
-    }
-  }
+    if (!res.ok) return notify('error', data.error);
+    notify('success', data.message);
+    loadAll();
+  };
 
-  async function handleJoinCourt(resourceCode) {
-    if (!loggedInStudent) return;
-    setFeedback(null);
-    const code = joinInputs[resourceCode] || '';
+  const handleWaitlist = async resourceCode => {
+    const res = await fetch(`${API}/student/waitlist`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usn: studentUser.usn, resourceCode })
+    });
+    const data = await res.json();
+    if (!res.ok) return notify('error', data.error);
+    notify('success', data.message);
+    loadAll();
+  };
+
+  const handleJoinCourt = async resourceCode => {
     const res = await fetch(`${API}/student/join-court`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ usn: loggedInStudent.usn, resourceCode, joinCode: code })
+      body: JSON.stringify({
+        usn: studentUser.usn,
+        resourceCode,
+        joinCode: joinInputs[resourceCode] || ''
+      })
     });
     const data = await res.json();
-    if (!res.ok) setFeedback({ type: 'error', text: data.error });
-    else {
-      setFeedback({ type: 'info', text: data.message });
-      setJoinInputs(prev => ({ ...prev, [resourceCode]: '' }));
-      refreshAll();
-    }
-  }
+    if (!res.ok) return notify('error', data.error);
+    notify('success', data.message);
+    loadAll();
+  };
 
-  async function handleHandover(resourceCode) {
-    setFeedback(null);
+  const handleHandover = async resourceCode => {
     const res = await fetch(`${API}/attendant/handover`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ resourceCode })
+      body: JSON.stringify({
+        resourceCode,
+        pickupOtp: otpInputs[resourceCode] || '',
+        adminActor: adminUser?.staffId || 'DESK-01'
+      })
     });
     const data = await res.json();
-    if (!res.ok) setFeedback({ type: 'error', text: data.error });
-    else {
-      setFeedback({ type: 'info', text: data.message });
-      refreshAll();
-    }
-  }
+    if (!res.ok) return notify('error', data.error);
+    notify('success', data.message);
+    loadAll();
+  };
 
-  async function handleReturn(resourceCode) {
-    setFeedback(null);
+  const handleReturn = async resourceCode => {
     const res = await fetch(`${API}/attendant/return`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ resourceCode })
+      body: JSON.stringify({
+        resourceCode,
+        condition: returnConditions[resourceCode] || 'Mint',
+        maintenanceNote: returnNotes[resourceCode] || '',
+        adminActor: adminUser?.staffId || 'DESK-01'
+      })
     });
     const data = await res.json();
-    if (!res.ok) setFeedback({ type: 'error', text: data.error });
-    else {
-      setFeedback({ type: 'info', text: data.message });
-      refreshAll();
-    }
-  }
+    if (!res.ok) return notify('error', data.error);
+    notify('success', data.message);
+    loadAll();
+  };
 
-  // Live metrics for Home Page
-  const freeGear = studentResources.filter(r => r.category === 'Sports Gear' && r.status === 'FREE').length;
-  const totalGear = studentResources.filter(r => r.category === 'Sports Gear').length;
-  const freeGym = studentResources.filter(r => r.category === 'Gym Station' && r.status === 'FREE').length;
-  const totalGym = studentResources.filter(r => r.category === 'Gym Station').length;
-  const freeCourts = studentResources.filter(r => r.category === 'Playground Court' && r.status === 'FREE').length;
-  const totalCourts = studentResources.filter(r => r.category === 'Playground Court').length;
-  const overdueCount = studentResources.filter(r => r.status === 'OVERDUE').length;
+  const handleAddResource = async e => {
+    e.preventDefault();
+    const res = await fetch(`${API}/attendant/add-resource`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...newAsset, adminActor: adminUser?.staffId || 'DESK-01' })
+    });
+    const data = await res.json();
+    if (!res.ok) return notify('error', data.error);
+    setNewAsset({ code: '', name: '', category: 'Sports Gear', requiredPlayers: 1 });
+    notify('success', data.message);
+    loadAll();
+  };
 
-  const filteredResources =
-    category === 'ALL'
-      ? studentResources
-      : studentResources.filter(r => r.category === category);
+  const handleClearMaintenance = async resourceCode => {
+    const res = await fetch(`${API}/attendant/clear-maintenance`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resourceCode, adminActor: adminUser?.staffId || 'DESK-01' })
+    });
+    const data = await res.json();
+    if (!res.ok) return notify('error', data.error);
+    notify('success', data.message);
+    loadAll();
+  };
 
-  const pendingPickups = deskResources.filter(
-    r => r.computedStatus === 'RESERVED' || r.computedStatus === 'PENDING_QUORUM'
-  );
-  const activeCheckouts = deskResources.filter(
-    r => r.computedStatus === 'CHECKED_OUT' || r.computedStatus === 'OVERDUE'
-  );
+  const gearList = publicResources.filter(r => r.category === 'Sports Gear');
+  const gymList = publicResources.filter(r => r.category === 'Gym Station');
+  const courtList = publicResources.filter(r => r.category === 'Playground Court');
+  const overdueCount = deskResources.filter(r => r.computedStatus === 'OVERDUE').length;
 
   return (
-    <div className="app-shell">
-      {/* STICKY TOP NAVBAR */}
-      <nav className="navbar">
-        <div className="navbar-inner">
-          <div className="brand" onClick={() => setView('home')}>
-            <div className="brand-icon">CG</div>
-            <div className="brand-text">
-              <h1>Campus Gear & Court Checkout Board</h1>
-              <span>Atria Institute of Technology • Time-Boxed Slot Escrow</span>
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
+      {/* Top Navbar */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-900 text-white font-bold flex items-center justify-center shadow-sm">
+              CG
+            </div>
+            <div>
+              <h1 className="font-bold text-slate-900 leading-tight">
+                Campus Gear & Court Checkout Board
+              </h1>
+              <p className="text-xs text-slate-500">
+                Atria Institute of Technology • Smart Escrow, OTP Handover & Trust Engine
+              </p>
             </div>
           </div>
 
-          <div className="nav-actions">
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              className={`btn ${demoMode ? 'btn-demo-on' : ''}`}
               onClick={toggleDemoMode}
-              title="Toggle between normal campus timers and fast viva demo timers"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                demoMode
+                  ? 'bg-amber-500 text-white border-amber-600'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+              }`}
             >
-              <Zap size={15} />
-              {demoMode ? 'Demo Timers: ON' : 'Normal Timers'}
+              <Zap className="w-3.5 h-3.5" />
+              {demoMode ? 'Demo Timers (Fast)' : 'Normal Timers'}
             </button>
 
-            <button className="btn" onClick={handleSeed}>
-              <Database size={15} />
-              {studentResources.length === 0 ? 'Load Day-One Data' : 'Reset Data'}
+            <button
+              onClick={handleSeed}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+            >
+              <Database className="w-3.5 h-3.5" />
+              Load Day-One Data
             </button>
 
-            <div className="nav-pills">
-              <button
-                className={`nav-pill ${view === 'home' ? 'active' : ''}`}
-                onClick={() => setView('home')}
-              >
-                Home
-              </button>
-              <button
-                className={`nav-pill ${view === 'student' ? 'active' : ''}`}
-                onClick={() => setView('student')}
-              >
-                <GraduationCap size={15} />
-                {loggedInStudent ? loggedInStudent.usn : 'Student Login'}
-              </button>
-              <button
-                className={`nav-pill ${view === 'attendant' ? 'active' : ''}`}
-                onClick={() => setView('attendant')}
-              >
-                <KeyRound size={14} />
-                {attendantAuthed ? 'Attendant Desk' : 'Attendant Login'}
-              </button>
-            </div>
+            <nav className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+              {[
+                { id: 'home', label: 'Home' },
+                { id: 'student', label: 'Student Portal', icon: GraduationCap },
+                { id: 'attendant', label: 'Admin Desk', icon: ShieldCheck },
+                { id: 'analytics', label: 'Analytics', icon: BarChart3 }
+              ].map(item => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setTab(item.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      tab === item.id
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {Icon && <Icon className="w-3.5 h-3.5" />}
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
         </div>
-      </nav>
+      </header>
 
-      <main className="container">
-        {feedback && (
-          <div className={`toast ${feedback.type === 'error' ? 'toast-error' : 'toast-info'}`}>
-            {feedback.type === 'error' ? <AlertTriangle size={17} /> : <CheckCircle2 size={17} />}
-            {feedback.text}
+      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        {backendOffline && (
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            Backend waking up or offline. If on Render free tier, wait ~30 seconds and refresh.
           </div>
         )}
 
-        {/* ==================== 1. HOME PAGE ==================== */}
-        {view === 'home' && (
-          <>
-            <section className="hero">
-              <div className="hero-badge">
-                <ShieldCheck size={15} /> Atria Institute of Technology • Campus Sports & Gym Desk
+        {toast && (
+          <div
+            className={`p-3.5 rounded-xl border text-sm font-medium flex items-center gap-2 shadow-sm ${
+              toast.type === 'error'
+                ? 'bg-red-50 border-red-300 text-red-800'
+                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+            }`}
+          >
+            {toast.type === 'error' ? (
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            )}
+            <span>{toast.msg}</span>
+          </div>
+        )}
+
+        {/* ==================== HOME TAB ==================== */}
+        {tab === 'home' && (
+          <div className="space-y-6">
+            <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-8 md:p-10 shadow-lg">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium mb-4">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                Atria Institute of Technology • Smart Campus Sports Escrow
               </div>
-              <h2>Fair, Time-Boxed Access to Every Kit, Gym Rack & Court.</h2>
-              <p>
-                No more endless hoarding of cricket kits, gym benches, or turf nets. Sign in with your
-                pre-loaded batch USN, claim a 45-minute slot or 4-player court code, and track live availability.
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight max-w-2xl">
+                Fair, Time-Boxed Access with OTP Handover & Trust Scoring.
+              </h2>
+              <p className="text-slate-300 mt-3 max-w-2xl text-sm md:text-base leading-relaxed">
+                Register with your institutional USN or Sports Admin ID. Claim 45-minute slots, unlock 4-player court quorums, join FIFO waitlists, and build your 100-point Fairness Trust Score.
               </p>
-              <div className="hero-cta">
-                <button className="hero-btn-light" onClick={() => setView('student')}>
-                  {loggedInStudent ? 'Go to My Student Board' : 'Student USN Login'} <ArrowRight size={17} />
+
+              <div className="flex flex-wrap gap-3 mt-6">
+                <button
+                  onClick={() => {
+                    setAuthSubMode('login');
+                    setTab('student');
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-slate-900 font-bold text-sm hover:bg-slate-100"
+                >
+                  Student Login / Register <ArrowRight className="w-4 h-4" />
                 </button>
-                <button className="hero-btn-outline" onClick={() => setView('attendant')}>
-                  <ClipboardCheck size={17} /> Sports Attendant Desk
+                <button
+                  onClick={() => {
+                    setAdminSubMode('login');
+                    setTab('attendant');
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 border border-white/20 text-white font-semibold text-sm hover:bg-white/20"
+                >
+                  <ClipboardCheck className="w-4 h-4" />
+                  Sports Admin Desk & Registration
                 </button>
               </div>
             </section>
 
-            {/* LIVE FACILITY AVAILABILITY METERS */}
-            <div className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-label">Sports Gear Available</div>
-                <div className="stat-value">{freeGear} / {totalGear}</div>
-                <div className="stat-sub">Cricket kits, footballs & rackets</div>
+            {/* Live Counters */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Sports Gear Available</p>
+                <p className="text-3xl font-extrabold mt-2">
+                  {gearList.filter(i => i.status === 'FREE').length} / {gearList.length}
+                </p>
+                <p className="text-xs text-emerald-600 font-medium mt-1">Cricket kits, footballs & rackets</p>
               </div>
-              <div className="stat-card">
-                <div className="stat-label">Gym Stations Free</div>
-                <div className="stat-value">{freeGym} / {totalGym}</div>
-                <div className="stat-sub">Benches, squat rack & cables</div>
+
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Gym Stations Free</p>
+                <p className="text-3xl font-extrabold mt-2">
+                  {gymList.filter(i => i.status === 'FREE').length} / {gymList.length}
+                </p>
+                <p className="text-xs text-emerald-600 font-medium mt-1">Benches, squat rack & cables</p>
               </div>
-              <div className="stat-card">
-                <div className="stat-label">Playground Courts Open</div>
-                <div className="stat-value">{freeCourts} / {totalCourts}</div>
-                <div className="stat-sub">Requires 4-player squad quorum</div>
+
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Playground Courts Open</p>
+                <p className="text-3xl font-extrabold mt-2">
+                  {courtList.filter(i => i.status === 'FREE').length} / {courtList.length}
+                </p>
+                <p className="text-xs text-blue-600 font-medium mt-1">Requires 4-player squad quorum</p>
               </div>
-              <div className="stat-card">
-                <div className="stat-label">Active Overdue Flags</div>
-                <div className="stat-value" style={{ color: overdueCount > 0 ? '#dc2626' : '#059669' }}>
+
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Active Overdue Flags</p>
+                <p className={`text-3xl font-extrabold mt-2 ${overdueCount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
                   {overdueCount}
-                </div>
-                <div className="stat-sub" style={{ color: overdueCount > 0 ? '#dc2626' : '#64748b' }}>
-                  {overdueCount > 0 ? 'Accounts blocked until return' : 'All sessions within 45m limit'}
-                </div>
-              </div>
-            </div>
-
-            {/* 4-STEP STATE MACHINE WORKFLOW */}
-            <h3 className="section-title">How the Escrow Loop Works</h3>
-            <p className="section-sub">
-              Every asset moves through strict server-enforced states so no single group can monopolize campus facilities.
-            </p>
-
-            <div className="steps-grid">
-              <div className="step-card">
-                <div className="step-num">1</div>
-                <h3>Student USN Sign-In & Hold</h3>
-                <p>
-                  Sign in with your pre-loaded batch USN and reserve a free item—or generate a 4-digit Join Code
-                  for a playground court. Unclaimed holds auto-release in 10 minutes.
                 </p>
-              </div>
-              <div className="step-card">
-                <div className="step-num">2</div>
-                <h3>Desk Handover / Check-In</h3>
-                <p>
-                  Arrive at the sports room counter before the lock expires. The attendant verifies your USN
-                  and starts your 45-minute play or workout timer.
-                </p>
-              </div>
-              <div className="step-card">
-                <div className="step-num">3</div>
-                <h3>Server-Clock Overdue Lock</h3>
-                <p>
-                  If 45 minutes pass without return, the server automatically computes OVERDUE status and
-                  blocks your USN from booking anything else on campus.
-                </p>
-              </div>
-              <div className="step-card">
-                <div className="step-num">4</div>
-                <h3>2-Hour Anti-Hogging Cooldown</h3>
-                <p>
-                  Once returned to the desk, the item returns to FREE—while all participants enter a 2-hour
-                  cooldown on that same asset so other batches get their turn.
+                <p className="text-xs text-slate-500 font-medium mt-1">
+                  {overdueCount > 0 ? '-15 Trust Points penalty active' : 'All sessions within 45m limit'}
                 </p>
               </div>
             </div>
-          </>
-        )}
-
-        {/* ==================== 2. STUDENT PORTAL (LOGIN + BOARD) ==================== */}
-        {view === 'student' && !loggedInStudent && (
-          <div className="auth-wrapper">
-            <form className="auth-card" onSubmit={handleStudentLogin}>
-              <div className="auth-icon">
-                <GraduationCap size={26} />
-              </div>
-              <h2>Student Portal Sign In</h2>
-              <p>
-                Enter or select your pre-loaded Atria Batch USN to reserve sports gear, gym stations, or join a 4-player court squad.
-              </p>
-
-              <div className="form-group">
-                <label className="form-label">Select Pre-Loaded Batch USN</label>
-                <select
-                  value={loginUsnInput}
-                  onChange={e => setLoginUsnInput(e.target.value)}
-                >
-                  {students.length === 0 && (
-                    <option value="">No USNs loaded — click "Load Day-One Data" above</option>
-                  )}
-                  {students.map(s => (
-                    <option key={s.usn} value={s.usn}>
-                      {s.usn} — {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Or Type USN Manually</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 1AT24CS068"
-                  value={loginUsnInput}
-                  onChange={e => setLoginUsnInput(e.target.value)}
-                />
-                {students.length > 0 && (
-                  <div className="quick-usn-chips">
-                    {students.slice(0, 4).map(s => (
-                      <button
-                        type="button"
-                        key={s.usn}
-                        className="usn-chip"
-                        onClick={() => setLoginUsnInput(s.usn)}
-                      >
-                        {s.usn}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <button type="submit" className="btn btn-primary btn-full">
-                <LogIn size={17} /> Sign In to Booking Board
-              </button>
-
-              <div style={{ marginTop: 16, fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <ShieldCheck size={15} color="#059669" />
-                Zero self-registration: verified directly against the campus USN roster.
-              </div>
-            </form>
           </div>
         )}
 
-        {view === 'student' && loggedInStudent && (
-          <>
-            <div className="session-banner">
-              <div className="student-identity">
-                <div className="avatar-circle">
-                  {loggedInStudent.name.slice(0, 2).toUpperCase()}
-                </div>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: '1.02rem' }}>{loggedInStudent.name}</div>
-                  <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
-                    USN: {loggedInStudent.usn} • Blind-Spot Privacy Active
+        {/* ==================== STUDENT PORTAL (LOGIN + REGISTER + DASHBOARD) ==================== */}
+        {tab === 'student' && (
+          <div className="space-y-6">
+            {!studentUser ? (
+              <div className="max-w-2xl mx-auto bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                  <div>
+                    <h2 className="text-xl font-bold">Student Portal Access</h2>
+                    <p className="text-xs text-slate-500">Sign in with your USN or register a new student profile</p>
+                  </div>
+                  <div className="flex bg-slate-100 p-1 rounded-xl">
+                    <button
+                      onClick={() => setAuthSubMode('login')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                        authSubMode === 'login' ? 'bg-slate-900 text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      Student Login
+                    </button>
+                    <button
+                      onClick={() => setAuthSubMode('register')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
+                        authSubMode === 'register' ? 'bg-blue-700 text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      <UserPlus className="w-3.5 h-3.5" /> Register New USN
+                    </button>
                   </div>
                 </div>
-              </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-                {myStatus.activeResource ? (
-                  <div className="active-pill">
-                    <strong>Active Hold:</strong> {myStatus.activeResource.name} ({myStatus.activeResource.status})
-                    {myStatus.activeResource.joinCode && (
-                      <span style={{ marginLeft: 10, background: '#1d4ed8', color: '#fff', padding: '3px 9px', borderRadius: 6, fontWeight: 700 }}>
-                        Squad Code: {myStatus.activeResource.joinCode} ({myStatus.activeResource.joinedCount}/{myStatus.activeResource.requiredPlayers})
-                      </span>
+                {authSubMode === 'login' ? (
+                  <div className="space-y-5">
+                    <form onSubmit={handleStudentLogin} className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">University Seat Number (USN)</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. 1AT24CS068"
+                          value={loginUsn}
+                          onChange={e => setLoginUsn(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">
+                          Password <span className="text-slate-400 font-normal">(Leave blank for pre-seeded demo USNs)</span>
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Enter password if self-registered"
+                          value={loginPassword}
+                          onChange={e => setLoginPassword(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 inline-flex items-center justify-center gap-2"
+                      >
+                        <LogIn className="w-4 h-4" /> Sign In to Student Dashboard
+                      </button>
+                    </form>
+
+                    {students.length > 0 && (
+                      <div className="pt-4 border-t border-slate-100">
+                        <p className="text-xs font-bold uppercase text-slate-500 mb-2">Quick 1-Click Demo Logins:</p>
+                        <div className="flex flex-wrap gap-2">
+                          {students.slice(0, 6).map(s => (
+                            <button
+                              key={s.usn}
+                              onClick={() => handleStudentLogin(null, s.usn)}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 text-xs font-mono"
+                            >
+                              {s.usn} ({s.name.split(' ')[0]})
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
                 ) : (
-                  <span style={{ fontSize: '0.84rem', color: '#059669', fontWeight: 600 }}>
-                    ✓ Eligible to reserve 1 resource
-                  </span>
-                )}
-
-                <button className="btn" onClick={handleStudentLogout}>
-                  <LogOut size={15} /> Switch Student
-                </button>
-              </div>
-            </div>
-
-            <div className="tabs">
-              {['ALL', 'Sports Gear', 'Gym Station', 'Playground Court'].map(cat => (
-                <button
-                  key={cat}
-                  className={`tab ${category === cat ? 'active' : ''}`}
-                  onClick={() => setCategory(cat)}
-                >
-                  {cat === 'ALL' ? 'All Campus Resources' : cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid">
-              {filteredResources.map(item => {
-                const countdown = formatCountdown(item.expiresOrAvailableAt, nowMs);
-                const progress = getProgressPercent(item.expiresOrAvailableAt, nowMs, demoMode, item.status);
-                const isCourt = item.requiredPlayers > 1;
-                const onCooldown = myStatus.cooldowns.find(c => c.resourceCode === item.code);
-
-                return (
-                  <div key={item.code} className={`card ${item.status === 'OVERDUE' ? 'overdue' : ''}`}>
+                  <form onSubmit={handleStudentRegister} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <div className="card-header">
-                        <div>
-                          <span className="code-tag">{item.code} • {item.category}</span>
-                          <h3 className="card-title">{item.name}</h3>
-                        </div>
-                        <span className={`badge badge-${item.status}`}>{item.status.replace('_', ' ')}</span>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">USN *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="1AT24CS099"
+                        value={regStudent.usn}
+                        onChange={e => setRegStudent({ ...regStudent, usn: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Full Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Student Full Name"
+                        value={regStudent.name}
+                        onChange={e => setRegStudent({ ...regStudent, name: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Department</label>
+                      <select
+                        value={regStudent.department}
+                        onChange={e => setRegStudent({ ...regStudent, department: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                      >
+                        <option>CSE</option>
+                        <option>ISE</option>
+                        <option>AI&ML</option>
+                        <option>ECE</option>
+                        <option>ME</option>
+                        <option>CIVIL</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Semester</label>
+                      <select
+                        value={regStudent.semester}
+                        onChange={e => setRegStudent({ ...regStudent, semester: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                      >
+                        <option>1st Sem</option>
+                        <option>3rd Sem</option>
+                        <option>5th Sem</option>
+                        <option>7th Sem</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">College Email</label>
+                      <input
+                        type="email"
+                        placeholder="usn@atria.edu"
+                        value={regStudent.email}
+                        onChange={e => setRegStudent({ ...regStudent, email: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Phone Number</label>
+                      <input
+                        type="tel"
+                        placeholder="+91 98765 43210"
+                        value={regStudent.phone}
+                        onChange={e => setRegStudent({ ...regStudent, phone: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Create Password *</label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="Minimum 4 characters"
+                        value={regStudent.password}
+                        onChange={e => setRegStudent({ ...regStudent, password: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="sm:col-span-2 py-2.5 rounded-xl bg-blue-700 text-white font-bold text-sm hover:bg-blue-800 inline-flex items-center justify-center gap-2"
+                    >
+                      <UserPlus className="w-4 h-4" /> Complete Student Registration (Starts with 100 Trust Points)
+                    </button>
+                  </form>
+                )}
+              </div>
+            ) : (
+              /* Logged-in Student Dashboard */
+              <div className="space-y-6">
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-900 text-white font-bold flex items-center justify-center text-lg">
+                      {studentUser.name?.[0] || 'S'}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="font-bold text-lg">{studentUser.name}</h2>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-xs font-bold">
+                          {studentUser.usn}
+                        </span>
                       </div>
+                      <p className="text-xs text-slate-500">
+                        {studentUser.department || 'CSE'} • {studentUser.semester || '5th Sem'} • Checkouts: {studentUser.totalCheckouts || 0}
+                      </p>
+                    </div>
+                  </div>
 
-                      {isCourt && (
-                        <div style={{ marginTop: 10, fontSize: '0.83rem', color: '#475569', display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <Users size={15} />
-                          Quorum: <strong>{item.joinedCount}/{item.requiredPlayers}</strong> Players Confirmed
-                        </div>
-                      )}
+                  <div className="flex items-center gap-3">
+                    <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2">
+                      <Award className="w-5 h-5 text-emerald-600" />
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-emerald-700">Fairness Trust Score</p>
+                        <p className="text-sm font-extrabold text-emerald-900">{studentUser.trustScore ?? 100} / 100</p>
+                      </div>
                     </div>
 
-                    {item.status !== 'FREE' && (
-                      <div className="timer-box">
-                        <div className="timer-row">
-                          <Clock size={15} />
-                          {item.status === 'PENDING_QUORUM' && (
-                            <span>Squad lock expires in: <strong>{countdown}</strong></span>
-                          )}
-                          {item.status === 'RESERVED' && (
-                            <span>Desk pickup closes in: <strong>{countdown}</strong></span>
-                          )}
-                          {item.status === 'CHECKED_OUT' && (
-                            <span>Session ends in: <strong>{countdown}</strong></span>
-                          )}
-                          {item.status === 'OVERDUE' && (
-                            <span style={{ color: '#b91c1c', fontWeight: 700 }}>
-                              OVERDUE — Return to desk immediately
-                            </span>
-                          )}
-                        </div>
-                        {item.status !== 'OVERDUE' && (
-                          <div className="progress-track">
-                            <div className="progress-fill" style={{ width: `${progress}%` }} />
-                          </div>
+                    <button
+                      onClick={() => {
+                        setStudentUser(null);
+                        setMyStatus(null);
+                      }}
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-100 inline-flex items-center gap-1.5"
+                    >
+                      <LogOut className="w-3.5 h-3.5" /> Sign Out
+                    </button>
+                  </div>
+                </div>
+
+                {/* Active Hold & OTP Banner */}
+                {myStatus?.activeResource && (
+                  <div className="p-5 rounded-2xl bg-blue-950 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="text-xs uppercase font-bold tracking-wider text-blue-300">
+                        Active Escrow Hold • {myStatus.activeResource.status}
+                      </span>
+                      <h3 className="text-xl font-bold mt-0.5">{myStatus.activeResource.name}</h3>
+                      <p className="text-xs text-slate-300 mt-1">
+                        Squad: {myStatus.activeResource.joinedCount}/{myStatus.activeResource.requiredPlayers} players
+                        {myStatus.activeResource.joinCode && (
+                          <> • Court Join Code: <strong className="text-amber-300 font-mono text-sm">{myStatus.activeResource.joinCode}</strong></>
                         )}
-                      </div>
-                    )}
+                      </p>
+                    </div>
 
-                    {item.status === 'FREE' && (
-                      onCooldown ? (
-                        <div className="timer-box" style={{ color: '#92400e', background: '#fffbeb', borderColor: '#fde68a' }}>
-                          <div className="timer-row">
-                            <Lock size={14} />
-                            Cooldown active until {new Date(onCooldown.expiresAt).toLocaleTimeString()}
-                          </div>
-                        </div>
-                      ) : (
-                        <button className="btn btn-primary" onClick={() => handleReserve(item.code)}>
-                          {isCourt ? 'Start 4-Player Court Hold' : 'Reserve for 45-Min Session'}
-                        </button>
-                      )
-                    )}
-
-                    {item.status === 'PENDING_QUORUM' && (
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <input
-                          type="text"
-                          maxLength={4}
-                          placeholder="4-digit Code"
-                          style={{ width: '130px' }}
-                          value={joinInputs[item.code] || ''}
-                          onChange={e =>
-                            setJoinInputs(prev => ({ ...prev, [item.code]: e.target.value }))
-                          }
-                        />
-                        <button className="btn btn-success" onClick={() => handleJoinCourt(item.code)}>
-                          Join Squad ({item.joinedCount}/4)
-                        </button>
+                    {myStatus.activeResource.pickupOtp && myStatus.activeResource.status === 'RESERVED' && (
+                      <div className="px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-center">
+                        <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Desk Pickup OTP</p>
+                        <p className="text-2xl font-mono font-extrabold tracking-widest text-white">
+                          {myStatus.activeResource.pickupOtp}
+                        </p>
                       </div>
                     )}
                   </div>
-                );
-              })}
-            </div>
-          </>
-        )}
+                )}
 
-        {/* ==================== 3. ATTENDANT DESK (LOGIN + CONSOLE) ==================== */}
-        {view === 'attendant' && !attendantAuthed && (
-          <div className="auth-wrapper">
-            <form className="auth-card" onSubmit={handleAttendantLogin}>
-              <div className="auth-icon" style={{ background: '#f1f5f9', color: '#0f172a' }}>
-                <KeyRound size={26} />
-              </div>
-              <h2>Sports Attendant Desk Login</h2>
-              <p>
-                Authorized sports room staff only. Unlock the counter console to verify student USNs, issue kits, and clear returns.
-              </p>
+                {/* Resource Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {publicResources.map(r => (
+                    <div key={r.code} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                            {r.code}
+                          </span>
+                          <span
+                            className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                              r.status === 'FREE'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : r.status === 'MAINTENANCE'
+                                ? 'bg-purple-100 text-purple-800'
+                                : r.status === 'OVERDUE'
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {r.status}
+                          </span>
+                        </div>
+                        <h4 className="font-bold text-slate-900 mt-2">{r.name}</h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {r.category} • Condition: <span className="font-semibold text-slate-700">{r.condition || 'Mint'}</span>
+                        </p>
+                        {r.maintenanceNote && (
+                          <p className="text-xs text-purple-700 mt-1">Note: {r.maintenanceNote}</p>
+                        )}
+                        {r.expiresOrAvailableAt && (
+                          <div className="mt-2">
+                            <CountdownBadge targetTime={r.expiresOrAvailableAt} isOverdue={r.status === 'OVERDUE'} />
+                          </div>
+                        )}
+                      </div>
 
-              <div className="form-group">
-                <label className="form-label">Attendant Desk PIN</label>
-                <input
-                  type="password"
-                  maxLength={6}
-                  placeholder="Enter 4-digit Desk PIN (Demo: 1234)"
-                  value={attendantPin}
-                  onChange={e => setAttendantPin(e.target.value)}
-                />
-                <div className="quick-usn-chips">
-                  <button
-                    type="button"
-                    className="usn-chip"
-                    onClick={() => setAttendantPin('1234')}
-                  >
-                    Auto-fill Demo PIN: 1234
-                  </button>
+                      <div className="pt-2 border-t border-slate-100 space-y-2">
+                        {r.status === 'FREE' && (
+                          <button
+                            onClick={() => handleReserve(r.code)}
+                            className="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+                          >
+                            {r.requiredPlayers > 1 ? 'Start 4-Player Court Hold' : 'Reserve Slot Now'}
+                          </button>
+                        )}
+
+                        {r.status === 'PENDING_QUORUM' && (
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              maxLength={4}
+                              placeholder="4-digit Code"
+                              value={joinInputs[r.code] || ''}
+                              onChange={e => setJoinInputs({ ...joinInputs, [r.code]: e.target.value })}
+                              className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono"
+                            />
+                            <button
+                              onClick={() => handleJoinCourt(r.code)}
+                              className="flex-1 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-bold hover:bg-blue-800"
+                            >
+                              Join Squad ({r.joinedCount}/{r.requiredPlayers})
+                            </button>
+                          </div>
+                        )}
+
+                        {(r.status === 'RESERVED' || r.status === 'CHECKED_OUT' || r.status === 'OVERDUE') && (
+                          <button
+                            onClick={() => handleWaitlist(r.code)}
+                            className="w-full py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 inline-flex items-center justify-center gap-1.5"
+                          >
+                            <BellRing className="w-3.5 h-3.5" />
+                            Join FIFO Waitlist ({r.waitlistCount || 0} waiting)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-
-              <button type="submit" className="btn btn-dark btn-full">
-                <LogIn size={17} /> Unlock Attendant Console
-              </button>
-            </form>
+            )}
           </div>
         )}
 
-        {view === 'attendant' && attendantAuthed && (
-          <>
-            <div className="session-banner">
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '1.05rem' }}>Sports Room & Turf Counter Console</div>
-                <div style={{ fontSize: '0.82rem', color: '#475569' }}>
-                  Full USN visibility enabled for physical ID verification and overdue enforcement.
+        {/* ==================== SPORTS ADMIN DESK (LOGIN + REGISTER + CONTROLS) ==================== */}
+        {tab === 'attendant' && (
+          <div className="space-y-6">
+            {!adminUser ? (
+              <div className="max-w-xl mx-auto bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                  <div>
+                    <h2 className="text-xl font-bold">Sports Admin & Attendant Desk</h2>
+                    <p className="text-xs text-slate-500">Sign in or register a new authorized coordinator</p>
+                  </div>
+                  <div className="flex bg-slate-100 p-1 rounded-xl">
+                    <button
+                      onClick={() => setAdminSubMode('login')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                        adminSubMode === 'login' ? 'bg-slate-900 text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      Admin Login
+                    </button>
+                    <button
+                      onClick={() => setAdminSubMode('register')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
+                        adminSubMode === 'register' ? 'bg-blue-700 text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      <UserPlus className="w-3.5 h-3.5" /> Register Admin
+                    </button>
+                  </div>
+                </div>
+
+                {adminSubMode === 'login' ? (
+                  <form onSubmit={handleAdminLogin} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Staff ID</label>
+                      <input
+                        type="text"
+                        value={adminLoginForm.staffId}
+                        onChange={e => setAdminLoginForm({ ...adminLoginForm, staffId: e.target.value })}
+                        placeholder="DESK-01"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Admin PIN / Password</label>
+                      <input
+                        type="password"
+                        required
+                        value={adminLoginForm.pin}
+                        onChange={e => setAdminLoginForm({ ...adminLoginForm, pin: e.target.value })}
+                        placeholder="Default Desk PIN: 1234"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 inline-flex items-center justify-center gap-2"
+                    >
+                      <KeyRound className="w-4 h-4" /> Unlock Sports Admin Desk
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleAdminRegister} className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Staff / Faculty ID *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="STF-104"
+                          value={regAdmin.staffId}
+                          onChange={e => setRegAdmin({ ...regAdmin, staffId: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Coordinator Name *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Prof. / Coach Name"
+                          value={regAdmin.name}
+                          onChange={e => setRegAdmin({ ...regAdmin, name: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Role</label>
+                        <select
+                          value={regAdmin.role}
+                          onChange={e => setRegAdmin({ ...regAdmin, role: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                        >
+                          <option>Sports Coordinator</option>
+                          <option>Physical Education Director</option>
+                          <option>Equipment Attendant</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Create PIN / Password *</label>
+                        <input
+                          type="password"
+                          required
+                          placeholder="Custom PIN"
+                          value={regAdmin.pin}
+                          onChange={e => setRegAdmin({ ...regAdmin, pin: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">
+                        Institutional Invite Code * <span className="text-slate-400 font-normal">(Use: ATRIA-SPORTS-2026)</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="ATRIA-SPORTS-2026"
+                        value={regAdmin.inviteCode}
+                        onChange={e => setRegAdmin({ ...regAdmin, inviteCode: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-blue-700 text-white font-bold text-sm hover:bg-blue-800"
+                    >
+                      Register & Open Admin Desk
+                    </button>
+                  </form>
+                )}
+              </div>
+            ) : (
+              /* Logged-in Admin Console */
+              <div className="space-y-6">
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span className="text-xs font-bold uppercase text-blue-700">{adminUser.role}</span>
+                    <h2 className="text-lg font-bold">
+                      {adminUser.name} <span className="text-xs font-mono text-slate-500">({adminUser.staffId})</span>
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => setAdminUser(null)}
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-100 inline-flex items-center gap-1.5"
+                  >
+                    <LogOut className="w-3.5 h-3.5" /> Lock Admin Desk
+                  </button>
+                </div>
+
+                {/* Add New Equipment / Court Form */}
+                <form
+                  onSubmit={handleAddResource}
+                  className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+                >
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">New Asset Code</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. TT-01"
+                      value={newAsset.code}
+                      onChange={e => setNewAsset({ ...newAsset, code: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Equipment / Court Name</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Table Tennis Table #1"
+                      value={newAsset.name}
+                      onChange={e => setNewAsset({ ...newAsset, name: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Category</label>
+                    <select
+                      value={newAsset.category}
+                      onChange={e => setNewAsset({ ...newAsset, category: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                    >
+                      <option>Sports Gear</option>
+                      <option>Gym Station</option>
+                      <option>Playground Court</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    className="py-2 px-4 rounded-xl bg-blue-700 text-white text-xs font-bold hover:bg-blue-800 inline-flex items-center justify-center gap-1.5"
+                  >
+                    <PlusCircle className="w-4 h-4" /> Add Asset Live
+                  </button>
+                </form>
+
+                {/* Desk Resource Management */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {deskResources.map(r => (
+                    <div key={r.code} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-xs font-mono font-bold text-slate-500">{r.code} • {r.category}</span>
+                          <h3 className="font-bold text-slate-900">{r.name}</h3>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">
+                          {r.computedStatus}
+                        </span>
+                      </div>
+
+                      {r.memberUsns?.length > 0 && (
+                        <p className="text-xs text-slate-600">
+                          Holder(s): <strong className="font-mono">{r.memberUsns.join(', ')}</strong>
+                          {r.pickupOtp && <> • Expected OTP: <strong className="font-mono text-blue-700">{r.pickupOtp}</strong></>}
+                        </p>
+                      )}
+
+                      {r.waitlistUsns?.length > 0 && (
+                        <p className="text-xs text-amber-700 font-medium">
+                          FIFO Waitlist Queue: {r.waitlistUsns.join(' → ')}
+                        </p>
+                      )}
+
+                      {r.computedStatus === 'RESERVED' && (
+                        <div className="flex gap-2 pt-2">
+                          <input
+                            type="text"
+                            maxLength={4}
+                            placeholder="Student OTP"
+                            value={otpInputs[r.code] || ''}
+                            onChange={e => setOtpInputs({ ...otpInputs, [r.code]: e.target.value })}
+                            className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono"
+                          />
+                          <button
+                            onClick={() => handleHandover(r.code)}
+                            className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+                          >
+                            Verify OTP & Handover
+                          </button>
+                        </div>
+                      )}
+
+                      {(r.computedStatus === 'CHECKED_OUT' || r.computedStatus === 'OVERDUE') && (
+                        <div className="space-y-2 pt-2 border-t border-slate-100">
+                          <div className="flex gap-2">
+                            <select
+                              value={returnConditions[r.code] || 'Mint'}
+                              onChange={e => setReturnConditions({ ...returnConditions, [r.code]: e.target.value })}
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                            >
+                              <option value="Mint">Condition: Mint</option>
+                              <option value="Minor Wear">Condition: Minor Wear</option>
+                              <option value="Damaged">Condition: Damaged (Quarantine)</option>
+                            </select>
+                            <input
+                              type="text"
+                              placeholder="Inspection note (optional)"
+                              value={returnNotes[r.code] || ''}
+                              onChange={e => setReturnNotes({ ...returnNotes, [r.code]: e.target.value })}
+                              className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                            />
+                          </div>
+                          <button
+                            onClick={() => handleReturn(r.code)}
+                            className="w-full py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+                          >
+                            Complete Desk Return & Update Trust Score
+                          </button>
+                        </div>
+                      )}
+
+                      {r.computedStatus === 'MAINTENANCE' && (
+                        <div className="pt-2">
+                          <p className="text-xs text-purple-700 mb-2">Quarantine Reason: {r.maintenanceNote}</p>
+                          <button
+                            onClick={() => handleClearMaintenance(r.code)}
+                            className="w-full py-2 rounded-lg bg-purple-700 text-white text-xs font-bold hover:bg-purple-800 inline-flex items-center justify-center gap-1.5"
+                          >
+                            <Wrench className="w-3.5 h-3.5" /> Mark Repaired & Return to Pool
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
-              <button className="btn" onClick={() => setAttendantAuthed(false)}>
-                <Lock size={15} /> Lock Desk Console
-              </button>
+            )}
+          </div>
+        )}
+
+        {/* ==================== ANALYTICS & FAIRNESS LEADERBOARD TAB ==================== */}
+        {tab === 'analytics' && analytics && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200">
+                <p className="text-xs font-bold text-slate-500 uppercase">Registered Students</p>
+                <p className="text-3xl font-extrabold mt-1">{analytics.summary.registeredStudents}</p>
+              </div>
+              <div className="bg-white p-5 rounded-2xl border border-slate-200">
+                <p className="text-xs font-bold text-slate-500 uppercase">Total Checkouts</p>
+                <p className="text-3xl font-extrabold mt-1">{analytics.summary.totalCheckouts}</p>
+              </div>
+              <div className="bg-white p-5 rounded-2xl border border-slate-200">
+                <p className="text-xs font-bold text-slate-500 uppercase">Avg Campus Trust Score</p>
+                <p className="text-3xl font-extrabold text-emerald-600 mt-1">{analytics.summary.avgTrust} / 100</p>
+              </div>
+              <div className="bg-white p-5 rounded-2xl border border-slate-200">
+                <p className="text-xs font-bold text-slate-500 uppercase">Maintenance Quarantined</p>
+                <p className="text-3xl font-extrabold text-purple-600 mt-1">{analytics.summary.maintenanceCount}</p>
+              </div>
             </div>
 
-            <div className="desk-grid">
-              <div className="desk-col">
-                <h2>
-                  <span>1. Pending Handovers & Court Check-Ins</span>
-                  <span className="badge badge-RESERVED">{pendingPickups.length}</span>
-                </h2>
-                {pendingPickups.length === 0 && (
-                  <p style={{ fontSize: '0.88rem', color: '#64748b' }}>No pending pickups at the counter.</p>
-                )}
-                {pendingPickups.map(r => (
-                  <div key={r.code} className="desk-item">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <strong>{r.code} — {r.name}</strong>
-                      <span className={`badge badge-${r.computedStatus}`}>{r.computedStatus}</span>
-                    </div>
-                    <div style={{ fontSize: '0.84rem', color: '#334155' }}>
-                      Leader USN: <strong>{r.leaderUsn}</strong> • Squad: {r.memberUsns.join(', ')}
-                    </div>
-                    <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                      Auto-releases in: <strong>{formatCountdown(r.deadline, nowMs)}</strong>
-                    </div>
-                    {r.computedStatus === 'RESERVED' ? (
-                      <button className="btn btn-primary" onClick={() => handleHandover(r.code)}>
-                        <CheckCircle2 size={15} />
-                        Confirm Physical Handover / Gate Check-In
-                      </button>
-                    ) : (
-                      <span style={{ fontSize: '0.82rem', color: '#92400e', fontWeight: 500 }}>
-                        Waiting for {r.requiredPlayers - r.memberUsns.length} more teammate(s) to enter Join Code {r.joinCode}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h3 className="font-bold text-base mb-4 flex items-center gap-2">
+                  <Award className="w-5 h-5 text-emerald-600" /> Student Fairness & Trust Leaderboard
+                </h3>
+                <div className="space-y-2.5">
+                  {analytics.leaderboard.map((s, idx) => (
+                    <div key={s.usn} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <div>
+                        <span className="font-bold text-xs text-slate-400 mr-2">#{idx + 1}</span>
+                        <span className="font-bold text-sm">{s.name}</span>
+                        <span className="ml-2 text-xs font-mono text-slate-500">{s.usn}</span>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        {s.trustScore ?? 100} pts
                       </span>
-                    )}
-                  </div>
-                ))}
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              <div className="desk-col">
-                <h2>
-                  <span>2. Active Sessions & Overdue Alerts</span>
-                  <span className="badge badge-CHECKED_OUT">{activeCheckouts.length}</span>
-                </h2>
-                {activeCheckouts.length === 0 && (
-                  <p style={{ fontSize: '0.88rem', color: '#64748b' }}>All equipment and courts are currently free.</p>
-                )}
-                {activeCheckouts.map(r => {
-                  const isOverdue = r.computedStatus === 'OVERDUE';
-                  return (
-                    <div key={r.code} className={`desk-item ${isOverdue ? 'overdue' : ''}`}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <strong>{r.code} — {r.name}</strong>
-                        <span className={`badge badge-${r.computedStatus}`}>{r.computedStatus}</span>
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h3 className="font-bold text-base mb-4 flex items-center gap-2">
+                  <Lock className="w-5 h-5 text-blue-700" /> Immutable Escrow Audit Trail
+                </h3>
+                <div className="space-y-2.5 max-h-80 overflow-y-auto">
+                  {analytics.recentLogs.map((log, idx) => (
+                    <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                      <div className="flex items-center justify-between font-bold text-slate-800">
+                        <span>{log.action} {log.resourceCode ? `(${log.resourceCode})` : ''}</span>
+                        <span className="font-mono text-slate-500">{log.actor}</span>
                       </div>
-                      <div style={{ fontSize: '0.84rem', color: '#334155' }}>
-                        Holder USN(s): <strong>{r.memberUsns.join(', ')}</strong>
-                      </div>
-                      <div style={{ fontSize: '0.82rem', color: isOverdue ? '#b91c1c' : '#334155' }}>
-                        {isOverdue ? (
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700 }}>
-                            <AlertTriangle size={14} /> OVERDUE — Account blocked until returned
-                          </span>
-                        ) : (
-                          <>Time Remaining: <strong>{formatCountdown(r.deadline, nowMs)}</strong></>
-                        )}
-                      </div>
-                      <button
-                        className={`btn ${isOverdue ? 'btn-danger' : 'btn-success'}`}
-                        onClick={() => handleReturn(r.code)}
-                      >
-                        Mark Returned & Start Cooldown
-                      </button>
+                      <p className="text-slate-600 mt-1">{log.details}</p>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
             </div>
-          </>
+          </div>
         )}
       </main>
     </div>
