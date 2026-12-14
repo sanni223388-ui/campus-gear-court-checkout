@@ -590,7 +590,7 @@ export default function App() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-xs transition"
             >
               <Database className="w-3.5 h-3.5" />
-              Load 21 Campus Assets
+              Load 34 Campus Assets
             </button>
           </div>
         </header>
@@ -599,7 +599,7 @@ export default function App() {
           {backendOffline && (
             <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-sm font-medium flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              Render backend is waking up from sleep (~30 seconds). Please wait a moment and click Load 21 Campus Assets.
+              Render backend is waking up from sleep (~30 seconds). Please wait a moment and click Load 34 Campus Assets.
             </div>
           )}
 
@@ -634,7 +634,7 @@ export default function App() {
                     Zero Hoarding. Instant OTP Handover. 100-Point Fairness Trust.
                   </h2>
                   <p className="text-slate-300 text-sm md:text-base leading-relaxed">
-                    Browse 21 live sports kits, gym workout stations, and floodlit courts. Register your USN, claim a 45-minute slot, unlock 4-player court quorums, or join automated FIFO waitlists.
+                    Browse 34 live sports kits, gym workout stations, and floodlit courts. Register your USN, claim a 45-minute slot, unlock 4-player court quorums, or join automated FIFO waitlists.
                   </p>
 
                   <div className="flex flex-wrap gap-3 pt-2">

@@ -774,15 +774,21 @@ app.post('/api/seed', async (req, res) => {
     { usn: '1AT24CS091', name: 'Vikram Gowda', department: 'CIVIL', semester: '5th Sem', trustScore: 85 }
   ]);
 
-    await Resource.insertMany([
+      await Resource.insertMany([
     { code: 'CRK-01', name: 'Cricket Kit A (English Willow Bat, Pads, Leather Ball)', category: 'Sports Gear', requiredPlayers: 1 },
     { code: 'CRK-02', name: 'Cricket Kit B (Kashmir Willow + Heavy Tennis Ball & Stumps)', category: 'Sports Gear', requiredPlayers: 1 },
-    { code: 'FB-01',  name: 'FIFA Pro Match Football #1 + Bibs', category: 'Sports Gear', requiredPlayers: 1 },
-    { code: 'FB-02',  name: 'Training Football #2 + Agility Cones', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'CRK-03', name: 'Cricket Wicketkeeping & Helmet Pro Bag', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'FB-01',  name: 'FIFA Pro Match Football #1 + Training Bibs', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'FB-02',  name: 'Training Football #2 + Speed Agility Cones', category: 'Sports Gear', requiredPlayers: 1 },
     { code: 'BDM-01', name: 'Yonex Astrox Badminton Pair + Feather Shuttles', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'BDM-02', name: 'Li-Ning Carbon Badminton Kit + Nylon Shuttles', category: 'Sports Gear', requiredPlayers: 1 },
     { code: 'VB-01',  name: 'Cosco Pro Volleyball + Boundary Antenna', category: 'Sports Gear', requiredPlayers: 1 },
     { code: 'BB-01',  name: 'Spalding TF-1000 Indoor/Outdoor Basketball', category: 'Sports Gear', requiredPlayers: 1 },
     { code: 'TT-01',  name: 'Stag Table Tennis Pro Racket Pair + 3-Star Balls', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'TT-02',  name: 'Butterfly Competition TT Paddle Set + Clip Net', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'TNS-01', name: 'Wilson Lawn Tennis Racket Pair + Pressurized Balls', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'ATH-01', name: 'Athletics Relay Batons, Stopwatch & Resistance Bands', category: 'Sports Gear', requiredPlayers: 1 },
+    { code: 'CAR-01', name: 'Tournament Carrom Board + Striker & Coins Set', category: 'Sports Gear', requiredPlayers: 1 },
 
     { code: 'GYM-01', name: 'Adjustable Flat/Incline Bench + Hex Dumbbells (2.5–30 kg)', category: 'Gym Station', requiredPlayers: 1 },
     { code: 'GYM-02', name: 'Olympic Squat Rack + 20kg Barbell & Bumper Plates', category: 'Gym Station', requiredPlayers: 1 },
@@ -791,6 +797,13 @@ app.post('/api/seed', async (req, res) => {
     { code: 'GYM-05', name: 'Lat Pulldown & Seated Cable Row Tower', category: 'Gym Station', requiredPlayers: 1 },
     { code: 'GYM-06', name: 'Precor Commercial Treadmill & Assault Bike Bay', category: 'Gym Station', requiredPlayers: 1 },
     { code: 'GYM-07', name: 'Smith Machine & Weighted Dip / Pull-Up Rig', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-08', name: 'Pec Deck Fly & Rear Delt Isolation Machine', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-09', name: 'Seated Leg Extension & Lying Hamstring Curl Bench', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-10', name: 'Preacher Curl Bench + EZ Curl & Triceps Rope Rack', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-11', name: 'Incline Chest Press & Shoulder Overhead Press Station', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-12', name: 'Concept2 Rowing Ergometer & Elliptical Cross-Trainer', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-13', name: 'Deadlift Lifting Platform + Kettlebells & Battle Ropes', category: 'Gym Station', requiredPlayers: 1 },
+    { code: 'GYM-14', name: 'Decline Ab Crunch Bench, Roman Chair & Weight Belts', category: 'Gym Station', requiredPlayers: 1 },
 
     { code: 'CRT-01', name: 'Cricket Practice Net #1 (Bowling Machine Turf)', category: 'Playground Court', requiredPlayers: 4 },
     { code: 'CRT-02', name: 'Cricket Practice Net #2 (Pace & Spin AstroTurf)', category: 'Playground Court', requiredPlayers: 4 },
@@ -806,7 +819,7 @@ app.post('/api/seed', async (req, res) => {
     details: 'Initialized Day-One Batch USNs & 10 Campus Resources'
   });
 
-  res.json({ message: 'Day-One Batch USNs & 21 Campus Resources Loaded!' });
+  res.json({ message: 'Day-One Batch USNs & 34 Campus Resources Loaded!' });
 });
 
 app.listen(process.env.PORT || 5050, () => console.log('Server running on http://localhost:5050'));
