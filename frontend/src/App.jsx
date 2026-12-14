@@ -113,6 +113,7 @@ export default function App() {
     weightKg: 64,
     activity: '1.55',
     dietType: 'nonveg',
+    mealStyle: 'gym',
     selectedGoal: 'gain'
   });
 
@@ -399,7 +400,7 @@ export default function App() {
     const mult = Number(calcForm.activity) || 1.55;
 
     const bmr =
-      calcForm.gender === 'male'
+      calcForm.gender === "male"
         ? 10 * w + 6.25 * h - 5 * a + 5
         : 10 * w + 6.25 * h - 5 * a - 161;
 
@@ -408,14 +409,14 @@ export default function App() {
     const loseCal = Math.max(1300, maintenance - 450);
 
     const activeCalories =
-      calcForm.selectedGoal === 'gain'
+      calcForm.selectedGoal === "gain"
         ? gainCal
-        : calcForm.selectedGoal === 'lose'
+        : calcForm.selectedGoal === "lose"
         ? loseCal
         : maintenance;
 
     const proteinGrams =
-      calcForm.selectedGoal === 'lose'
+      calcForm.selectedGoal === "lose"
         ? Math.round(w * 2.1)
         : Math.round(w * 1.9);
     const fatGrams = Math.round((activeCalories * 0.25) / 9);
@@ -424,86 +425,171 @@ export default function App() {
       Math.round((activeCalories - proteinGrams * 4 - fatGrams * 9) / 4)
     );
 
-    const isGain = calcForm.selectedGoal === 'gain';
-    const isLose = calcForm.selectedGoal === 'lose';
+    // Dynamic gram scaling based on calculated calorie & protein targets
+    const calFactor = activeCalories / 2200;
+    const protFactor = proteinGrams / 125;
 
-    const nonVegMeals = [
-      {
-        slot: 'Meal 1 • Morning Fuel (7:30 AM)',
-        items: isGain
-          ? '60g Rolled Oats + 250ml Toned Milk + 1 Banana + 4 Boiled Egg Whites & 2 Whole Eggs (Zero Added Sugar)'
-          : isLose
-          ? '45g Rolled Oats in Water/Skim Milk + 4 Boiled Egg Whites + 1 Whole Egg + Green Tea (Zero Sugar)'
-          : '50g Rolled Oats + 200ml Milk + 3 Boiled Eggs + 1 Apple (Zero Added Sugar)',
-        protein: isGain ? '32g Protein' : isLose ? '26g Protein' : '27g Protein'
-      },
-      {
-        slot: 'Meal 2 • Campus Lunch (1:00 PM)',
-        items: isGain
-          ? '200g Cooked White/Brown Rice + 1 Bowl Thick Dal + 150g Grilled Chicken Breast + Mixed Sabzi & Cucumber Salad'
-          : isLose
-          ? '120g Cooked Rice or 2 Phulkas + 1 Bowl Dal + 150g Tandoori/Boiled Chicken Breast + Large Salad'
-          : '160g Cooked Rice + 1 Bowl Dal + 130g Chicken Curry (Low Oil) + Sabzi & Salad',
-        protein: isGain ? '48g Protein' : isLose ? '45g Protein' : '42g Protein'
-      },
-      {
-        slot: 'Meal 3 • Pre/Post-Gym Recovery (6:00 PM)',
-        items: isGain
-          ? '1 Scoop Whey Protein in Water/Milk + 2 Whole Wheat Chapatis + 100g Chicken Breast + Peanut Butter (1 tbsp)'
-          : isLose
-          ? '1 Scoop Whey Protein in Cold Water + 100g Grilled Chicken / Roasted Chana + Black Coffee'
-          : '1 Scoop Whey Protein in Water + 1 Banana + Handful of Almonds',
-        protein: isGain ? '52g Protein' : isLose ? '42g Protein' : '28g Protein'
-      },
-      {
-        slot: 'Meal 4 • Light Dinner (9:15 PM)',
-        items: isGain
-          ? '3 Whole Wheat Chapatis + 100g Chicken/Egg Bhurji + Stir-Fried Veggies + 150ml Curd'
-          : isLose
-          ? '1–2 Whole Wheat Chapatis + 120g Grilled Chicken / 3 Egg Whites + Sautéed Greens'
-          : '2 Whole Wheat Chapatis + 100g Chicken / Dal + Sabzi & Buttermilk',
-        protein: isGain ? '34g Protein' : isLose ? '32g Protein' : '28g Protein'
-      }
-    ];
+    const oatsG = Math.max(35, Math.min(110, Math.round((55 * calFactor) / 5) * 5));
+    const milkMl = Math.max(150, Math.min(450, Math.round((250 * calFactor) / 25) * 25));
+    const riceG = Math.max(100, Math.min(350, Math.round((180 * calFactor) / 10) * 10));
+    const chapatiCount = activeCalories < 1800 ? 1 : activeCalories < 2350 ? 2 : activeCalories < 2850 ? 3 : 4;
+    const chickenTotalG = Math.max(140, Math.min(400, Math.round((240 * protFactor) / 10) * 10));
+    const lunchChickenG = Math.round(chickenTotalG * 0.6);
+    const dinnerChickenG = chickenTotalG - lunchChickenG;
+    const eggWhites = Math.max(2, Math.min(6, Math.round(3 * protFactor)));
+    const wholeEggs = calcForm.selectedGoal === "lose" ? 1 : 2;
+    const paneerG = Math.max(80, Math.min(220, Math.round((120 * protFactor) / 10) * 10));
+    const soyaG = Math.max(35, Math.min(90, Math.round((50 * protFactor) / 5) * 5));
 
-    const vegMeals = [
-      {
-        slot: 'Meal 1 • Morning Fuel (7:30 AM)',
-        items: isGain
-          ? '65g Rolled Oats + 300ml Milk + 1 Scoop Whey/Plant Protein + 1 Banana + 10 Almonds (Zero Added Sugar)'
-          : isLose
-          ? '45g Rolled Oats + 1 Scoop Whey in Water + 150g Low-Fat Curd + Chia Seeds (Zero Sugar)'
-          : '50g Rolled Oats + 250ml Milk + 1 Scoop Whey + 1 Seasonal Fruit (Zero Added Sugar)',
-        protein: isGain ? '38g Protein' : isLose ? '32g Protein' : '34g Protein'
-      },
-      {
-        slot: 'Meal 2 • Campus Lunch (1:00 PM)',
-        items: isGain
-          ? '200g Cooked Rice + 1 Bowl Rajma/Chole + 120g Low-Fat Paneer Bhurji + Mixed Sabzi & Curd'
-          : isLose
-          ? '2 Multigrain Chapatis + 1 Bowl Dal Tadka + 100g Grilled Paneer/Tofu + Cucumber & Carrot Salad'
-          : '150g Cooked Rice + 1 Bowl Dal + 100g Paneer Sabzi + 1 Cup Curd',
-        protein: isGain ? '38g Protein' : isLose ? '32g Protein' : '30g Protein'
-      },
-      {
-        slot: 'Meal 3 • Pre/Post-Gym Recovery (6:00 PM)',
-        items: isGain
-          ? '50g Soya Chunks Stir-Fry + 2 Whole Wheat Chapatis + 1 Banana'
-          : isLose
-          ? '45g Boiled & Spiced Soya Chunks + 40g Roasted Makhana/Chana + Green Tea'
-          : '45g Soya Chunks Pulao / Bhurji + 1 Glass Buttermilk',
-        protein: isGain ? '32g Protein' : isLose ? '28g Protein' : '26g Protein'
-      },
-      {
-        slot: 'Meal 4 • Light Dinner (9:15 PM)',
-        items: isGain
-          ? '3 Whole Wheat Chapatis + 100g Paneer/Tofu + Thick Moong Dal + Sautéed Veggies'
-          : isLose
-          ? '1–2 Whole Wheat Chapatis + 100g Grilled Tofu/Paneer + Clear Veggie Soup'
-          : '2 Whole Wheat Chapatis + 1 Bowl Moong Dal + Sabzi & Salad',
-        protein: isGain ? '30g Protein' : isLose ? '25g Protein' : '24g Protein'
-      }
-    ];
+    const m1Prot = Math.round(proteinGrams * 0.24);
+    const m2Prot = Math.round(proteinGrams * 0.32);
+    const m3Prot = Math.round(proteinGrams * 0.22);
+    const m4Prot = Math.max(18, proteinGrams - (m1Prot + m2Prot + m3Prot));
+
+    const style = calcForm.mealStyle || "gym";
+    const isNonVeg = calcForm.dietType === "nonveg";
+
+    let meals = [];
+
+    if (isNonVeg && style === "gym") {
+      meals = [
+        {
+          slot: "Meal 1 • Morning Fuel (7:30 AM)",
+          items: `${oatsG}g Rolled Oats + ${milkMl}ml Toned Milk + ${eggWhites} Boiled Egg Whites & ${wholeEggs} Whole Egg(s) + ${calcForm.selectedGoal === "lose" ? "Green Tea" : "1 Banana"} (Zero Sugar)`,
+          protein: `${m1Prot}g Protein`
+        },
+        {
+          slot: "Meal 2 • Campus Lunch (1:00 PM)",
+          items: `${riceG}g Boiled White/Brown Rice + 1 Bowl Thick Dal + ${lunchChickenG}g Grilled Chicken Breast + Mixed Sabzi & Cucumber Salad`,
+          protein: `${m2Prot}g Protein`
+        },
+        {
+          slot: "Meal 3 • Pre/Post-Gym Shake & Snack (6:00 PM)",
+          items: `1 Scoop Whey Protein in ${calcForm.selectedGoal === "gain" ? "250ml Milk + 15g Peanut Butter" : "Cold Water"} + ${calcForm.selectedGoal === "lose" ? "30g Roasted Chana" : "1 Banana & 8 Almonds"}`,
+          protein: `${m3Prot}g Protein`
+        },
+        {
+          slot: "Meal 4 • Recovery Dinner (9:15 PM)",
+          items: `${chapatiCount} Whole Wheat Chapati(s) + ${dinnerChickenG}g Chicken Breast / Egg Bhurji + Sautéed Veggies & 100ml Curd`,
+          protein: `${m4Prot}g Protein`
+        }
+      ];
+    } else if (isNonVeg && style === "south") {
+      meals = [
+        {
+          slot: "Meal 1 • South Indian Breakfast (7:30 AM)",
+          items: `${calcForm.selectedGoal === "lose" ? "2 Idlis or 1 Plain Dosa" : "3 Idlis or 2 Masala/Plain Dosas"} + Sambar + ${eggWhites} Egg Whites & ${wholeEggs} Whole Egg(s) (Zero Sugar Coffee/Tea)`,
+          protein: `${m1Prot}g Protein`
+        },
+        {
+          slot: "Meal 2 • Afternoon Meals (1:00 PM)",
+          items: `${riceG}g Steamed Rice + Sambar/Rasam + ${lunchChickenG}g Pepper Chicken / Fish Fry (Low Oil) + Poriyal & Buttermilk`,
+          protein: `${m2Prot}g Protein`
+        },
+        {
+          slot: "Meal 3 • Evening Gym Fuel (6:00 PM)",
+          items: `1 Scoop Whey Protein + ${calcForm.selectedGoal === "lose" ? "40g Boiled Sundal (Chickpeas)" : "1 Ragi Malt (Unsweetened) + 1 Banana"}`,
+          protein: `${m3Prot}g Protein`
+        },
+        {
+          slot: "Meal 4 • Light Dinner (9:15 PM)",
+          items: `${chapatiCount} Chapati(s) or Ragi Mudde + ${dinnerChickenG}g Chicken Curry + Cucumber Kosambari`,
+          protein: `${m4Prot}g Protein`
+        }
+      ];
+    } else if (isNonVeg && style === "hostel") {
+      meals = [
+        {
+          slot: "Meal 1 • Quick PG/Hostel Breakfast (7:45 AM)",
+          items: `${oatsG}g Instant Oats + ${milkMl}ml Packet Milk + ${eggWhites + wholeEggs} Boiled Eggs (Kettle Prep, Zero Added Sugar)`,
+          protein: `${m1Prot}g Protein`
+        },
+        {
+          slot: "Meal 2 • Mess / Canteen Lunch (1:00 PM)",
+          items: `${riceG}g Mess Rice + 2 Bowls Dal + ${lunchChickenG}g Boiled/Tawa Chicken + Curd & Onion Salad`,
+          protein: `${m2Prot}g Protein`
+        },
+        {
+          slot: "Meal 3 • Evening Dorm Snack (6:00 PM)",
+          items: `1 Scoop Whey Protein + ${calcForm.selectedGoal === "lose" ? "35g Roasted Peanuts/Chana" : "2 Brown Bread Slices + 15g Peanut Butter"}`,
+          protein: `${m3Prot}g Protein`
+        },
+        {
+          slot: "Meal 4 • Mess Dinner (9:00 PM)",
+          items: `${chapatiCount} Mess Chapati(s) + ${dinnerChickenG}g Egg/Chicken Bhurji + Dal & Salad`,
+          protein: `${m4Prot}g Protein`
+        }
+      ];
+    } else if (!isNonVeg && style === "gym") {
+      meals = [
+        {
+          slot: "Meal 1 • Morning Fuel (7:30 AM)",
+          items: `${oatsG}g Rolled Oats + ${milkMl}ml Milk + 1 Scoop Whey/Plant Protein + ${calcForm.selectedGoal === "lose" ? "10g Chia Seeds" : "1 Banana & 10 Almonds"} (Zero Sugar)`,
+          protein: `${m1Prot}g Protein`
+        },
+        {
+          slot: "Meal 2 • Campus Lunch (1:00 PM)",
+          items: `${riceG}g Cooked Rice + 1 Bowl Rajma/Chole + ${paneerG}g Low-Fat Paneer Bhurji + Sabzi & 150ml Curd`,
+          protein: `${m2Prot}g Protein`
+        },
+        {
+          slot: "Meal 3 • Pre/Post-Gym Recovery (6:00 PM)",
+          items: `${soyaG}g Boiled & Spiced Soya Chunks + ${calcForm.selectedGoal === "lose" ? "30g Roasted Makhana + Green Tea" : "1 Whole Wheat Roti + 15g Peanut Butter"}`,
+          protein: `${m3Prot}g Protein`
+        },
+        {
+          slot: "Meal 4 • Recovery Dinner (9:15 PM)",
+          items: `${chapatiCount} Whole Wheat Chapati(s) + ${Math.round(paneerG * 0.8)}g Grilled Tofu/Paneer + Thick Moong Dal & Sautéed Veggies`,
+          protein: `${m4Prot}g Protein`
+        }
+      ];
+    } else if (!isNonVeg && style === "south") {
+      meals = [
+        {
+          slot: "Meal 1 • South Indian Veg Breakfast (7:30 AM)",
+          items: `${calcForm.selectedGoal === "lose" ? "2 Idlis + Sambar" : "3 Idlis or 2 Dosas + Sambar"} + 1 Scoop Whey in ${milkMl}ml Milk (Zero Sugar)`,
+          protein: `${m1Prot}g Protein`
+        },
+        {
+          slot: "Meal 2 • Afternoon Veg Meals (1:00 PM)",
+          items: `${riceG}g Steamed Rice + Sambar + ${paneerG}g Paneer/Soya Kurma + Poriyal & 150ml Curd`,
+          protein: `${m2Prot}g Protein`
+        },
+        {
+          slot: "Meal 3 • Evening Sundal & Fuel (6:00 PM)",
+          items: `${soyaG}g Masala Soya Chunks + ${calcForm.selectedGoal === "lose" ? "40g Boiled Chana Sundal" : "1 Banana + 10 Almonds"}`,
+          protein: `${m3Prot}g Protein`
+        },
+        {
+          slot: "Meal 4 • Light Veg Dinner (9:15 PM)",
+          items: `${chapatiCount} Chapati(s) or Ragi Mudde + 1 Bowl Thick Dal + ${Math.round(paneerG * 0.7)}g Tofu/Paneer Bhurji`,
+          protein: `${m4Prot}g Protein`
+        }
+      ];
+    } else {
+      meals = [
+        {
+          slot: "Meal 1 • Quick PG/Hostel Veg Breakfast (7:45 AM)",
+          items: `${oatsG}g Instant Oats + ${milkMl}ml Milk + 1 Scoop Whey + 10 Almonds (Zero Added Sugar)`,
+          protein: `${m1Prot}g Protein`
+        },
+        {
+          slot: "Meal 2 • Mess Veg Lunch (1:00 PM)",
+          items: `${riceG}g Mess Rice + 2 Bowls Dal/Rajma + ${paneerG}g Raw/Tawa Paneer + Curd & Salad`,
+          protein: `${m2Prot}g Protein`
+        },
+        {
+          slot: "Meal 3 • Dorm Kettle Snack (6:00 PM)",
+          items: `${soyaG}g Kettle-Boiled Soya Chunks + ${calcForm.selectedGoal === "lose" ? "35g Roasted Chana" : "2 Brown Bread Slices + 15g Peanut Butter"}`,
+          protein: `${m3Prot}g Protein`
+        },
+        {
+          slot: "Meal 4 • Mess Veg Dinner (9:00 PM)",
+          items: `${chapatiCount} Mess Chapati(s) + 1 Bowl Moong Dal + ${Math.round(paneerG * 0.75)}g Paneer/Tofu & Salad`,
+          protein: `${m4Prot}g Protein`
+        }
+      ];
+    }
 
     return {
       maintenance,
@@ -513,7 +599,7 @@ export default function App() {
       proteinGrams,
       carbGrams,
       fatGrams,
-      meals: calcForm.dietType === 'nonveg' ? nonVegMeals : vegMeals
+      meals
     };
   };
 
@@ -1296,9 +1382,32 @@ export default function App() {
                                 onChange={e => setCalcForm({ ...calcForm, dietType: e.target.value })}
                                 className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
                               >
-                                <option value="nonveg">Non-Vegetarian (Eggs/Chicken)</option>
-                                <option value="veg">Pure Vegetarian (Paneer/Soya/Whey)</option>
+                                <option value="nonveg">Non-Veg (Eggs & Chicken)</option>
+                                <option value="veg">Pure Veg (Paneer, Soya & Whey)</option>
                               </select>
+                            </div>
+                            <div className="col-span-2 sm:col-span-3 lg:col-span-6">
+                              <label className="block text-xs font-bold text-slate-500 mb-1">Indian Meal Plan Style / Suggestion Option</label>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                {[
+                                  { id: "gym", label: "High-Protein Gym Prep (Oats, Rice, Chicken/Paneer)" },
+                                  { id: "south", label: "South Indian Tiffin & Meals (Idli/Dosa, Sambar, Sundal)" },
+                                  { id: "hostel", label: "Hostel / PG Quick Budget (Kettle Oats, Mess Dal, Soya/Eggs)" }
+                                ].map(opt => (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => setCalcForm({ ...calcForm, mealStyle: opt.id })}
+                                    className={`px-3 py-2.5 rounded-xl border text-xs font-bold text-left transition ${
+                                      (calcForm.mealStyle || "gym") === opt.id
+                                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-600"
+                                        : "border-slate-200/70 dark:border-slate-800 text-slate-500 hover:border-emerald-500/40"
+                                    }`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                           </div>
 
