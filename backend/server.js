@@ -117,7 +117,7 @@ async function promoteWaitlistIfAny(r, now) {
         action: 'WAITLIST_PROMOTED',
         actor: nextUsn,
         resourceCode: r.code,
-        details: `Auto-assigned from FIFO waitlist queue`
+        details: 'Auto-assigned from FIFO waitlist queue'
       });
       return true;
     }

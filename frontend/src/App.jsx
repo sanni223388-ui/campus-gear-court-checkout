@@ -61,9 +61,9 @@ function CountdownBadge({ targetTime, isOverdue }) {
 }
 
 export default function App() {
-  const [tab, setTab] = useState('home'); // home | student | attendant | analytics
-  const [authSubMode, setAuthSubMode] = useState('login'); // login | register
-  const [adminSubMode, setAdminSubMode] = useState('login'); // login | register
+  const [tab, setTab] = useState('home');
+  const [authSubMode, setAuthSubMode] = useState('login');
+  const [adminSubMode, setAdminSubMode] = useState('login');
 
   const [students, setStudents] = useState([]);
   const [publicResources, setPublicResources] = useState([]);
@@ -71,12 +71,10 @@ export default function App() {
   const [analytics, setAnalytics] = useState(null);
   const [demoMode, setDemoMode] = useState(false);
 
-  // Authenticated sessions
   const [studentUser, setStudentUser] = useState(null);
   const [myStatus, setMyStatus] = useState(null);
   const [adminUser, setAdminUser] = useState(null);
 
-  // Student login & registration forms
   const [loginUsn, setLoginUsn] = useState('1AT24CS068');
   const [loginPassword, setLoginPassword] = useState('');
   const [regStudent, setRegStudent] = useState({
@@ -89,7 +87,6 @@ export default function App() {
     password: ''
   });
 
-  // Admin login & registration forms
   const [adminLoginForm, setAdminLoginForm] = useState({ staffId: 'DESK-01', pin: '1234' });
   const [regAdmin, setRegAdmin] = useState({
     staffId: '',
@@ -100,7 +97,6 @@ export default function App() {
     inviteCode: ''
   });
 
-  // Action inputs
   const [joinInputs, setJoinInputs] = useState({});
   const [otpInputs, setOtpInputs] = useState({});
   const [returnConditions, setReturnConditions] = useState({});
@@ -176,8 +172,6 @@ export default function App() {
     loadAll();
   };
 
-  /* ==================== AUTH HANDLERS ==================== */
-
   const handleStudentRegister = async e => {
     e.preventDefault();
     const res = await fetch(`${API}/auth/register-student`, {
@@ -238,8 +232,6 @@ export default function App() {
     notify('success', data.message);
     loadAll();
   };
-
-  /* ==================== STUDENT & ADMIN ACTIONS ==================== */
 
   const handleReserve = async resourceCode => {
     const res = await fetch(`${API}/student/reserve`, {
@@ -347,7 +339,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-      {/* Top Navbar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -438,7 +429,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== HOME TAB ==================== */}
         {tab === 'home' && (
           <div className="space-y-6">
             <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-8 md:p-10 shadow-lg">
@@ -476,7 +466,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* Live Counters */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Sports Gear Available</p>
@@ -515,7 +504,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== STUDENT PORTAL (LOGIN + REGISTER + DASHBOARD) ==================== */}
         {tab === 'student' && (
           <div className="space-y-6">
             {!studentUser ? (
@@ -689,7 +677,6 @@ export default function App() {
                 )}
               </div>
             ) : (
-              /* Logged-in Student Dashboard */
               <div className="space-y-6">
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
@@ -730,7 +717,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Active Hold & OTP Banner */}
                 {myStatus?.activeResource && (
                   <div className="p-5 rounded-2xl bg-blue-950 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -757,7 +743,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Resource Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {publicResources.map(r => (
                     <div key={r.code} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
@@ -841,7 +826,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== SPORTS ADMIN DESK (LOGIN + REGISTER + CONTROLS) ==================== */}
         {tab === 'attendant' && (
           <div className="space-y-6">
             {!adminUser ? (
@@ -975,7 +959,6 @@ export default function App() {
                 )}
               </div>
             ) : (
-              /* Logged-in Admin Console */
               <div className="space-y-6">
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
                   <div>
@@ -992,7 +975,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Add New Equipment / Court Form */}
                 <form
                   onSubmit={handleAddResource}
                   className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
@@ -1039,7 +1021,6 @@ export default function App() {
                   </button>
                 </form>
 
-                {/* Desk Resource Management */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {deskResources.map(r => (
                     <div key={r.code} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -1133,7 +1114,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== ANALYTICS & FAIRNESS LEADERBOARD TAB ==================== */}
         {tab === 'analytics' && analytics && (
           <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
