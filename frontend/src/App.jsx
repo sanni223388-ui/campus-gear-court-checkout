@@ -1306,15 +1306,18 @@ export default function App() {
                                 Student-Exclusive Fitness & Nutrition Engine
                               </span>
                               <h3 className="text-lg font-black">
-                                Maintenance, Muscle Gain & Fat Loss Calorie Calculator
+                                Step 1: Enter Body Details & Calculate Calories
                               </h3>
                             </div>
-                            <button
-                              onClick={handleSaveFitnessPlan}
-                              className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-xs"
-                            >
-                              Save Plan to My USN Profile
-                            </button>
+                            {caloriesCalculated && (
+                              <button
+                                type="button"
+                                onClick={handleSaveFitnessPlan}
+                                className="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-xs"
+                              >
+                                Save Plan to My USN Profile
+                              </button>
+                            )}
                           </div>
 
                           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -1386,113 +1389,160 @@ export default function App() {
                                 <option value="veg">Pure Veg (Paneer, Soya & Whey)</option>
                               </select>
                             </div>
-                            <div className="col-span-2 sm:col-span-3 lg:col-span-6">
-                              <label className="block text-xs font-bold text-slate-500 mb-1">Indian Meal Plan Style / Suggestion Option</label>
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          </div>
+
+                          {/* Explicit Calculate Calories Button */}
+                          <div className="pt-1 flex flex-wrap items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setCaloriesCalculated(true)}
+                              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-extrabold hover:bg-emerald-700 shadow-md transition"
+                            >
+                              <Flame className="w-4 h-4" />
+                              {caloriesCalculated ? "Recalculate Calories" : "Calculate Calories"}
+                            </button>
+                            {!caloriesCalculated && (
+                              <span className="text-xs text-slate-500">
+                                Enter your height, weight, age & activity above, then click <strong>Calculate Calories</strong>.
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Revealed ONLY after clicking Calculate Calories */}
+                          {caloriesCalculated && (
+                            <div className="space-y-5 pt-4 border-t border-slate-200/70 dark:border-slate-800">
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 {[
-                                  { id: "gym", label: "High-Protein Gym Prep (Oats, Rice, Chicken/Paneer)" },
-                                  { id: "south", label: "South Indian Tiffin & Meals (Idli/Dosa, Sambar, Sundal)" },
-                                  { id: "hostel", label: "Hostel / PG Quick Budget (Kettle Oats, Mess Dal, Soya/Eggs)" }
-                                ].map(opt => (
-                                  <button
-                                    key={opt.id}
-                                    type="button"
-                                    onClick={() => setCalcForm({ ...calcForm, mealStyle: opt.id })}
-                                    className={`px-3 py-2.5 rounded-xl border text-xs font-bold text-left transition ${
-                                      (calcForm.mealStyle || "gym") === opt.id
-                                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-600"
-                                        : "border-slate-200/70 dark:border-slate-800 text-slate-500 hover:border-emerald-500/40"
-                                    }`}
-                                  >
-                                    {opt.label}
-                                  </button>
-                                ))}
+                                  {
+                                    id: "lose",
+                                    title: "Body Fat Loss (Cutting)",
+                                    cal: plan.loseCal,
+                                    desc: "-450 kcal deficit • High protein to protect lean muscle"
+                                  },
+                                  {
+                                    id: "maintain",
+                                    title: "Maintenance Calories (TDEE)",
+                                    cal: plan.maintenance,
+                                    desc: "Steady weight & peak campus sports performance"
+                                  },
+                                  {
+                                    id: "gain",
+                                    title: "Body & Muscle Gain (Lean Bulk)",
+                                    cal: plan.gainCal,
+                                    desc: "+350 kcal surplus • Clean hypertrophy without excess fat"
+                                  }
+                                ].map(card => {
+                                  const selected = calcForm.selectedGoal === card.id;
+                                  return (
+                                    <button
+                                      key={card.id}
+                                      type="button"
+                                      onClick={() => setCalcForm({ ...calcForm, selectedGoal: card.id })}
+                                      className={`text-left p-5 rounded-2xl border-2 transition ${
+                                        selected
+                                          ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
+                                          : "border-slate-200/70 dark:border-slate-800 hover:border-emerald-500/50"
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-xs font-extrabold uppercase text-emerald-600">{card.title}</span>
+                                        <Scale className="w-4 h-4 text-emerald-500" />
+                                      </div>
+                                      <p className="text-3xl font-black mt-2">
+                                        {card.cal} <span className="text-sm font-semibold text-slate-400">kcal/day</span>
+                                      </p>
+                                      <p className="text-xs text-slate-500 mt-1">{card.desc}</p>
+                                    </button>
+                                  );
+                                })}
                               </div>
-                            </div>
-                          </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-                            {[
-                              {
-                                id: 'lose',
-                                title: 'Body Fat Loss (Cutting)',
-                                cal: plan.loseCal,
-                                desc: '-450 kcal deficit • High protein to protect lean muscle'
-                              },
-                              {
-                                id: 'maintain',
-                                title: 'Maintenance Calories (TDEE)',
-                                cal: plan.maintenance,
-                                desc: 'Steady weight & peak campus sports performance'
-                              },
-                              {
-                                id: 'gain',
-                                title: 'Body & Muscle Gain (Lean Bulk)',
-                                cal: plan.gainCal,
-                                desc: '+350 kcal surplus • Clean hypertrophy without excess fat'
-                              }
-                            ].map(card => {
-                              const selected = calcForm.selectedGoal === card.id;
-                              return (
-                                <button
-                                  key={card.id}
-                                  type="button"
-                                  onClick={() => setCalcForm({ ...calcForm, selectedGoal: card.id })}
-                                  className={`text-left p-5 rounded-2xl border-2 transition ${
-                                    selected
-                                      ? 'border-emerald-500 bg-emerald-500/10 shadow-sm'
-                                      : 'border-slate-200/70 dark:border-slate-800 hover:border-emerald-500/50'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs font-extrabold uppercase text-emerald-600">{card.title}</span>
-                                    <Scale className="w-4 h-4 text-emerald-500" />
-                                  </div>
-                                  <p className="text-3xl font-black mt-2">
-                                    {card.cal} <span className="text-sm font-semibold text-slate-400">kcal/day</span>
+                              <div className="p-4 rounded-2xl bg-slate-500/5 border border-slate-500/10 flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                  <p className="text-xs font-bold uppercase text-slate-500">Selected Goal Target</p>
+                                  <p className="text-base font-black">
+                                    {plan.activeCalories} kcal/day • {calcForm.dietType === "nonveg" ? "Non-Veg" : "Pure Veg"} Target
                                   </p>
-                                  <p className="text-xs text-slate-500 mt-1">{card.desc}</p>
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          <div className="p-4 rounded-2xl bg-slate-500/5 border border-slate-500/10 flex flex-wrap items-center justify-between gap-4">
-                            <div>
-                              <p className="text-xs font-bold uppercase text-slate-500">Active Daily Target</p>
-                              <p className="text-base font-black">
-                                {plan.activeCalories} kcal • {calcForm.dietType === 'nonveg' ? 'Non-Veg' : 'Vegetarian'} Indian Meal Plan (Zero Added Sugar)
-                              </p>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 text-xs font-extrabold">
-                                Protein: {plan.proteinGrams}g
-                              </span>
-                              <span className="px-3 py-1.5 rounded-xl bg-blue-500/15 text-blue-600 text-xs font-extrabold">
-                                Carbs: {plan.carbGrams}g
-                              </span>
-                              <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 text-xs font-extrabold">
-                                Healthy Fats: {plan.fatGrams}g
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {plan.meals.map((m, idx) => (
-                            <div key={idx} className={`p-5 rounded-2xl border shadow-xs space-y-2 ${surface}`}>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-600">
-                                  <Utensils className="w-3.5 h-3.5" /> {m.slot}
-                                </span>
-                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600">
-                                  {m.protein}
-                                </span>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                  <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 text-xs font-extrabold">
+                                    Protein: {plan.proteinGrams}g
+                                  </span>
+                                  <span className="px-3 py-1.5 rounded-xl bg-blue-500/15 text-blue-600 text-xs font-extrabold">
+                                    Carbs: {plan.carbGrams}g
+                                  </span>
+                                  <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 text-xs font-extrabold">
+                                    Healthy Fats: {plan.fatGrams}g
+                                  </span>
+                                </div>
                               </div>
-                              <p className="text-sm font-medium leading-relaxed">{m.items}</p>
+
+                              {/* Meal Style Selector + Explicit Suggest Indian Diet Button */}
+                              <div className="space-y-3 pt-2">
+                                <label className="block text-xs font-bold text-slate-500">
+                                  Step 2: Choose Indian Meal Style & Generate Diet Plan
+                                </label>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                  {[
+                                    { id: "gym", label: "High-Protein Gym Prep (Oats, Rice, Chicken/Paneer)" },
+                                    { id: "south", label: "South Indian Tiffin & Meals (Idli/Dosa, Sambar, Sundal)" },
+                                    { id: "hostel", label: "Hostel / PG Quick Budget (Kettle Oats, Mess Dal, Soya/Eggs)" }
+                                  ].map(opt => (
+                                    <button
+                                      key={opt.id}
+                                      type="button"
+                                      onClick={() => setCalcForm({ ...calcForm, mealStyle: opt.id })}
+                                      className={`px-3 py-2.5 rounded-xl border text-xs font-bold text-left transition ${
+                                        (calcForm.mealStyle || "gym") === opt.id
+                                          ? "border-blue-500 bg-blue-500/15 text-blue-600"
+                                          : "border-slate-200/70 dark:border-slate-800 text-slate-500 hover:border-blue-500/40"
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  ))}
+                                </div>
+
+                                <div className="pt-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDietSuggested(true)}
+                                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-extrabold hover:opacity-95 shadow-md transition"
+                                  >
+                                    <Utensils className="w-4 h-4" />
+                                    {dietSuggested ? "Refresh Suggested Indian Diet" : "Suggest Indian Diet Plan"}
+                                  </button>
+                                </div>
+                              </div>
                             </div>
-                          ))}
+                          )}
                         </div>
+
+                        {/* Revealed ONLY after clicking Suggest Indian Diet Plan */}
+                        {caloriesCalculated && dietSuggested && (
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between px-1">
+                              <h4 className="text-sm font-extrabold uppercase tracking-wider text-emerald-600">
+                                Recommended 4-Meal Indian Diet ({plan.activeCalories} kcal • {plan.proteinGrams}g Protein • Zero Added Sugar)
+                              </h4>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {plan.meals.map((m, idx) => (
+                                <div key={idx} className={`p-5 rounded-2xl border shadow-xs space-y-2 ${surface}`}>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-600">
+                                      <Utensils className="w-3.5 h-3.5" /> {m.slot}
+                                    </span>
+                                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600">
+                                      {m.protein}
+                                    </span>
+                                  </div>
+                                  <p className="text-sm font-medium leading-relaxed">{m.items}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })() : (
