@@ -938,9 +938,13 @@ export default function App() {
                           className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none ${inputStyle}`}
                         >
                           <option>1st Sem</option>
-                          <option>3rd Sem</option>
-                          <option>5th Sem</option>
-                          <option>7th Sem</option>
+                        <option>2nd Sem</option>
+                        <option>3rd Sem</option>
+                        <option>4th Sem</option>
+                        <option>5th Sem</option>
+                        <option>6th Sem</option>
+                        <option>7th Sem</option>
+                        <option>8th Sem</option>
                         </select>
                       </div>
                       <div>
