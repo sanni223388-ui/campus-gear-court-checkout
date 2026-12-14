@@ -629,7 +629,7 @@ app.post('/api/attendant/return', async (req, res) => {
 
 app.post('/api/attendant/add-resource', async (req, res) => {
   try {
-    const { code, name, category, requiredPlayers, adminActor } = req.body;
+    const { code, name, category, requiredPlayers, condition, notes, adminActor } = req.body;
     if (!code || !name || !category) {
       return res.status(400).json({ error: 'Asset Code, Name, and Category are required.' });
     }
@@ -637,21 +637,73 @@ app.post('/api/attendant/add-resource', async (req, res) => {
     const exists = await Resource.findOne({ code: cleanCode });
     if (exists) return res.status(409).json({ error: `Asset code ${cleanCode} already exists.` });
 
+    const players = category === 'Playground Court' ? Math.max(2, Number(requiredPlayers || 4)) : 1;
     const created = await Resource.create({
       code: cleanCode,
       name: name.trim(),
       category,
-      requiredPlayers: category === 'Playground Court' ? Number(requiredPlayers || 4) : 1
+      requiredPlayers: players,
+      condition: condition || 'Mint',
+      maintenanceNote: (notes || '').trim()
     });
 
     await AuditLog.create({
       action: 'ASSET_ADDED',
       actor: adminActor || 'DESK-01',
       resourceCode: cleanCode,
-      details: `Added ${created.name} (${created.category})`
+      details: `Added ${created.name} (${created.category}, Quorum: ${players})`
     });
 
     res.json({ message: `Added ${created.name} (${created.code}) to live campus inventory!` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/attendant/resource/:code', async (req, res) => {
+  try {
+    const cleanCode = req.params.code.toUpperCase();
+    const { name, category, requiredPlayers, condition, adminActor } = req.body;
+    const r = await Resource.findOne({ code: cleanCode });
+    if (!r) return res.status(404).json({ error: 'Resource not found.' });
+
+    if (name) r.name = name.trim();
+    if (category) {
+      r.category = category;
+      r.requiredPlayers = category === 'Playground Court' ? Math.max(2, Number(requiredPlayers || 4)) : 1;
+    }
+    if (condition) r.condition = condition;
+    await r.save();
+
+    await AuditLog.create({
+      action: 'ASSET_UPDATED',
+      actor: adminActor || 'DESK-01',
+      resourceCode: cleanCode,
+      details: `Updated ${r.name} (${r.category})`
+    });
+
+    res.json({ message: `Updated ${r.name} (${r.code})!` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/attendant/resource/:code', async (req, res) => {
+  try {
+    const cleanCode = req.params.code.toUpperCase();
+    const r = await Resource.findOne({ code: cleanCode });
+    if (!r) return res.status(404).json({ error: 'Resource not found.' });
+    if (r.status === 'CHECKED_OUT' || r.status === 'RESERVED') {
+      return res.status(400).json({ error: 'Cannot delete an item that is currently reserved or checked out.' });
+    }
+    await Resource.deleteOne({ code: cleanCode });
+    await AuditLog.create({
+      action: 'ASSET_DELETED',
+      actor: req.body?.adminActor || 'DESK-01',
+      resourceCode: cleanCode,
+      details: `Removed ${r.name} from campus inventory`
+    });
+    res.json({ message: `Removed ${r.name} (${cleanCode}) from inventory.` });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

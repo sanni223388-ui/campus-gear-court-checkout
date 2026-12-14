@@ -118,11 +118,14 @@ export default function App() {
   const [returnConditions, setReturnConditions] = useState({});
   const [returnNotes, setReturnNotes] = useState({});
   const [newAsset, setNewAsset] = useState({
-    code: '',
-    name: '',
-    category: 'Sports Gear',
-    requiredPlayers: 1
+    code: "",
+    name: "",
+    category: "Sports Gear",
+    requiredPlayers: 1,
+    condition: "Mint",
+    notes: ""
   });
+  const [adminCategoryFilter, setAdminCategoryFilter] = useState("ALL");
 
   const [toast, setToast] = useState(null);
   const [backendOffline, setBackendOffline] = useState(false);
@@ -343,8 +346,21 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) return notify('error', data.error);
-    setNewAsset({ code: '', name: '', category: 'Sports Gear', requiredPlayers: 1 });
+    setNewAsset({ code: "", name: "", category: "Sports Gear", requiredPlayers: 1, condition: "Mint", notes: "" });
     notify('success', data.message);
+    loadAll();
+  };
+
+  const handleDeleteResource = async (resourceCode, resourceName) => {
+    if (!window.confirm(`Remove ${resourceName} (${resourceCode}) from live campus inventory?`)) return;
+    const res = await fetch(`${API}/attendant/resource/${resourceCode}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ adminActor: adminUser?.staffId || "DESK-01" })
+    });
+    const data = await res.json();
+    if (!res.ok) return notify("error", data.error);
+    notify("success", data.message);
     loadAll();
   };
 
@@ -1300,65 +1316,161 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* Add New Asset Form */}
-                  <form
-                    onSubmit={handleAddResource}
-                    className={`p-5 rounded-2xl border shadow-xs grid grid-cols-1 sm:grid-cols-4 gap-3 items-end ${surface}`}
-                  >
-                    <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">New Asset Code</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. GYM-08"
-                        value={newAsset.code}
-                        onChange={e => setNewAsset({ ...newAsset, code: e.target.value })}
-                        className={`w-full px-3 py-2 rounded-xl border text-xs font-mono uppercase outline-none ${inputStyle}`}
-                      />
+                  {/* Admin Facility & Equipment Studio */}
+                  <div className={`p-6 rounded-3xl border shadow-xs space-y-4 ${surface}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-500">
+                          Admin Inventory & Facility Builder
+                        </span>
+                        <h3 className="text-base font-extrabold">
+                          Add New Sports Gear, Gym Equipment, or Playground Court
+                        </h3>
+                      </div>
+                      <div className="flex gap-1.5">
+                        {[
+                          { label: "+ Sports Gear", cat: "Sports Gear", codePrefix: "SPT-", players: 1 },
+                          { label: "+ Gym Station", cat: "Gym Station", codePrefix: "GYM-", players: 1 },
+                          { label: "+ Playground Court", cat: "Playground Court", codePrefix: "CRT-", players: 4 }
+                        ].map(preset => (
+                          <button
+                            key={preset.cat}
+                            type="button"
+                            onClick={() =>
+                              setNewAsset({
+                                ...newAsset,
+                                category: preset.cat,
+                                code: preset.codePrefix,
+                                requiredPlayers: preset.players
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-500/10 text-blue-600 hover:bg-blue-600 hover:text-white transition"
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Equipment / Court Name</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Pec Deck Fly Machine"
-                        value={newAsset.name}
-                        onChange={e => setNewAsset({ ...newAsset, name: e.target.value })}
-                        className={`w-full px-3 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Category</label>
-                      <select
-                        value={newAsset.category}
-                        onChange={e => setNewAsset({ ...newAsset, category: e.target.value })}
-                        className={`w-full px-3 py-2 rounded-xl border text-xs outline-none ${inputStyle}`}
+
+                    <form onSubmit={handleAddResource} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">Category *</label>
+                        <select
+                          value={newAsset.category}
+                          onChange={e => {
+                            const cat = e.target.value;
+                            setNewAsset({
+                              ...newAsset,
+                              category: cat,
+                              requiredPlayers: cat === "Playground Court" ? 4 : 1
+                            });
+                          }}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-xs font-semibold outline-none ${inputStyle}`}
+                        >
+                          <option value="Sports Gear">Sports Gear</option>
+                          <option value="Gym Station">Gym Station</option>
+                          <option value="Playground Court">Playground Court</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">Asset Code *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. GYM-08 / CRT-07"
+                          value={newAsset.code}
+                          onChange={e => setNewAsset({ ...newAsset, code: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono uppercase outline-none ${inputStyle}`}
+                        />
+                      </div>
+
+                      <div className="lg:col-span-2">
+                        <label className="block text-xs font-bold text-slate-500 mb-1">Equipment / Court Name *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Pec Deck Fly Machine / Kabaddi Mat Court"
+                          value={newAsset.name}
+                          onChange={e => setNewAsset({ ...newAsset, name: e.target.value })}
+                          className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">
+                          {newAsset.category === "Playground Court" ? "Squad Quorum" : "Condition"}
+                        </label>
+                        {newAsset.category === "Playground Court" ? (
+                          <input
+                            type="number"
+                            min={2}
+                            max={22}
+                            value={newAsset.requiredPlayers}
+                            onChange={e => setNewAsset({ ...newAsset, requiredPlayers: Number(e.target.value) })}
+                            className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono outline-none ${inputStyle}`}
+                          />
+                        ) : (
+                          <select
+                            value={newAsset.condition}
+                            onChange={e => setNewAsset({ ...newAsset, condition: e.target.value })}
+                            className={`w-full px-3 py-2.5 rounded-xl border text-xs outline-none ${inputStyle}`}
+                          >
+                            <option value="Mint">Mint (New)</option>
+                            <option value="Minor Wear">Minor Wear</option>
+                          </select>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="py-2.5 px-4 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 inline-flex items-center justify-center gap-1.5 shadow-sm"
                       >
-                        <option>Sports Gear</option>
-                        <option>Gym Station</option>
-                        <option>Playground Court</option>
-                      </select>
-                    </div>
-                    <button
-                      type="submit"
-                      className="py-2.5 px-4 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 inline-flex items-center justify-center gap-1.5"
-                    >
-                      <PlusCircle className="w-4 h-4" /> Add Asset Live
-                    </button>
-                  </form>
+                        <PlusCircle className="w-4 h-4" /> Publish Live
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Admin Category Filter Bar */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {["ALL", "Sports Gear", "Gym Station", "Playground Court"].map(cat => (
+                      <button
+                        key={cat}
+                        onClick={() => setAdminCategoryFilter(cat)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                          adminCategoryFilter === cat
+                            ? "bg-blue-600 text-white"
+                            : "bg-slate-500/10 text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        {cat === "ALL" ? `All Inventory (${deskResources.length})` : cat}
+                      </button>
+                    ))}
+                  </div>
 
                   {/* Desk Resource Cards */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {deskResources.map(r => (
+                    {deskResources.filter(r => adminCategoryFilter === "ALL" || r.category === adminCategoryFilter).map(r => (
                       <div key={r.code} className={`p-5 rounded-2xl border shadow-xs space-y-3 ${surface}`}>
                         <div className="flex items-center justify-between">
                           <div>
                             <span className="text-xs font-mono font-bold text-slate-500">{r.code} • {r.category}</span>
                             <h3 className="font-bold text-sm sm:text-base">{r.name}</h3>
                           </div>
-                          <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-500/10">
-                            {r.computedStatus}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-500/10">
+                              {r.computedStatus}
+                            </span>
+                            {(r.computedStatus === "FREE" || r.computedStatus === "MAINTENANCE") && (
+                              <button
+                                onClick={() => handleDeleteResource(r.code, r.name)}
+                                title="Remove from inventory"
+                                className="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         {r.memberUsns?.length > 0 && (
